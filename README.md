@@ -1,6 +1,14 @@
 # ASH Management System
 
-Project documentation for ASH’s Egyptian spare-parts counter, workshop repairs and home services. Start with the master specification for approved requirements and the roadmap for the ten implementation phases.
+ASH’s management system for its Egyptian spare-parts counter, workshop repairs and home services. Start with the master specification for approved requirements and the roadmap for the ten implementation phases.
+
+## Local development
+
+Use Node.js 24 and npm. Install the locked dependencies with `npm ci`, then run `npm run dev`. The local home page links to the cashier and technician interface previews. These previews accept no employee data and write no records.
+
+For Supabase integration work, copy `.env.example` to `.env.local` and add the URL and publishable key for an isolated development instance. The supplied ASH project is for production. Vercel is the deployment target.
+
+Run `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run build`. To run the browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:e2e`.
 
 ## Start here
 

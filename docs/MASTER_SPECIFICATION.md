@@ -1978,9 +1978,9 @@ The system is online-only.
 
 Supabase provides the managed PostgreSQL database and selected backend services.
 
-The Next.js hosting provider has not yet been approved.
+ASH selected Vercel as the Next.js hosting provider on 2 December 2026. See the [decision record](DECISIONS.md).
 
-Before selecting hosting, evaluate:
+Before configuring production hosting, evaluate:
 
 - Monthly operating cost.
 - Deployment simplicity.
@@ -2301,7 +2301,7 @@ The following decisions still require technical discovery:
 - Transactional SQL function design.
 - Exact permission implementation.
 - API and server action strategy.
-- Hosting provider.
+- Vercel plan, region and production configuration.
 - Supabase subscription requirements.
 - Printing architecture.
 - Actual printer models.
