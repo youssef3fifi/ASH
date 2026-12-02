@@ -6,6 +6,7 @@
 | App Router, SSR employee sessions, typed SDK reads and SQL commands | Keep employee context on reads and make multi-record operations atomic. | Foundation compatibility checks reveal a concrete issue. |
 | Allocate FIFO or serial cost when issuing repair parts, recognize consumed cost at finalization | The technician physically holds specific units and the invoice can be finalized after another delivery. | A proposed change alters stock availability or historical profit. |
 | Derive receivables, custody and company balances from movements | Deposits, debt collections and internal transfers occur at different times from revenue recognition. | A reconciliation shows a missing event or reference. |
+| Record technician cash advances on the repair request and apply them automatically when the cashier finalizes its invoice | ASH confirmed on 2 December 2026 that the technician records the advance, the cashier confirms each physical handover, and the remainder stays in custody. The branch gives no acknowledgment at collection, pending fiscal determination. | The fiscal review establishes an acknowledgment requirement, or the workflow for applying a recorded advance changes. |
 | One documentation file per development phase | Each phase has its own dependencies, deliverables and acceptance evidence. | Approved changes alter scope or dependencies. |
 
 The hosting provider, subscription, fiscal workflow, hardware and unapproved business policies remain in [open questions](OPEN_QUESTIONS.md).

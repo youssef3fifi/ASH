@@ -41,6 +41,6 @@ erDiagram
 
 - The cash customer supplies the invoice identity for an anonymous counter sale. A traceable creditor is required on an unpaid purchase, including when the supplier has no full profile.
 - An opening inventory entry can establish a layer without a purchase. Serialized movements retain their individual serial. An issue allocation identifies the job, technician, lot or serial, and quantity.
-- Link a pre-invoice deposit to its job and subsequent application. Keep the original collection identifiable so applying it cannot create a second funds receipt.
+- Link a pre-invoice deposit to its job, original collection and subsequent invoice application. The collection identifies the technician and its funds movement. A confirmed partial handover transfers only the received amount from technician custody to the drawer and leaves the invoice balance intact. See the confirmed [Phase 0 example](phases/00-technical-discovery.md#design-review-results).
 - One operational event ties its audit entry and stock or funds movements to the source record. Both sides of an internal transfer share the same event.
 - A home visit can link to a subsequent workshop request. Reopening preserves prior status events, assignments and invoices. See [database design requirements](DATABASE_SCHEMA.md) for the other domains.
