@@ -18,6 +18,10 @@ For the acceptance example, a cashier with no open shift counts EGP 500 and reco
 
 Architecture accepted. A separate development environment is available for integration checks.
 
+## Development Supabase project
+
+On 6 December 2026 ASH chose its unused project `otjiidenyfwehxpeaycr` (URL `https://otjiidenyfwehxpeaycr.supabase.co`, region eu-west-1) as the isolated development environment. Copy its URL and publishable key from the Supabase dashboard into `.env.local`. Never use the production project for tests.
+
 ## Supabase project supplied by ASH
 
 On 2 December 2026, ASH reported creating an empty Supabase project, designated it for production and authorized direct work on it. Its public Auth metadata endpoint returned HTTP 200. The Supabase connector denied access to the table list, branch list and publishable keys, so the live schema and authenticated connectivity remain unverified. Integration tests require an isolated development environment. Phase 1 setup changes no hosted resources.
@@ -70,9 +74,9 @@ Establish the Arabic RTL layout, role-specific shell structure, strict TypeScrip
 | Formatting and unit tests | Prettier passed. All 16 Vitest tests passed, including Cairo midnight boundaries in winter and summer, Arabic balance input, and rejection of a secret key in public configuration. |
 | Browser tests | Both Playwright checks passed in Chrome. The cashier can tab from the balance field to the button and receives Arabic feedback. The technician sees the confirmed empty state at 375 px without horizontal scrolling. The initial run timed out during cold compilation on the local drive. |
 | Production preview guard | `/` returned HTTP 200 and both `/preview` routes returned HTTP 404. A build with a test secret in the public configuration failed before compiling. |
-| Supabase | The production project’s public Auth metadata endpoint returned HTTP 200. The connector denied access. An authenticated isolated development check remains pending. |
+| Supabase | The production project’s public Auth metadata endpoint returned HTTP 200. On 6 December 2026 ASH designated its empty second project (`otjiidenyfwehxpeaycr`, eu-west-1) as the development environment. The Supabase connector reported it `ACTIVE_HEALTHY` with no application tables or users and an enabled publishable key. With that URL and key in `.env.local`, lint, formatting, type checks, all 16 unit tests and the production build passed (Node.js 22.23.5). A live HTTP request to the development endpoint was refused by the agent network policy and remains pending. |
 
-Phase 1 remains open until the isolated development check passes. The next phase is [Phase 2 — Authentication and authorization](02-authentication-and-authorization.md), starting with its own business review. Live employee sign-in and permissions belong to Phase 2. Shift posting is scheduled for Phase 5 and assigned repair requests for Phase 6.
+Phase 1 remains open until a live request to the development endpoint succeeds. The next phase is [Phase 2 — Authentication and authorization](02-authentication-and-authorization.md), starting with its own business review. Live employee sign-in and permissions belong to Phase 2. Shift posting is scheduled for Phase 5 and assigned repair requests for Phase 6.
 
 ## Reference documents
 

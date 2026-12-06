@@ -9,7 +9,7 @@
 | Minimum prices | Who can authorize a below-minimum price and how approval is captured | Permission and sample audit event |
 | Warranty and return acceptance | Eligibility by condition, installed-part review, and legally permissible refund or replacement choices | Approved branch policy |
 | Commissions | Individual percentages, calculation bases, multi-technician allocations and settlement workflow | Approved examples for a sale and a repair |
-| Phase 1 integration checks | Separate Supabase development environment. The supplied ASH project is designated for production. | An isolated Supabase endpoint and publishable key, with a successful build and connectivity check. |
+| Phase 1 integration checks | Development project `otjiidenyfwehxpeaycr` designated on 6 December 2026. The supplied ASH project is designated for production. | A successful live connectivity check. The build passed with the development configuration. |
 | Deployment and recovery | Hosting budget, maximum downtime and data loss, backup retention, monitoring, production region and plan | Approved targets and a measured restore rehearsal |
 
 Record each answer, its owner, date and affected requirements in the [decision record](DECISIONS.md). Unanswered items remain open for the named work.
