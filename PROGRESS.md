@@ -1,6 +1,6 @@
 # ASH project handoff
 
-**Checkpoint · 2 December 2026 (Cairo).** Phase 0 is recorded in commit `da9e75c`. ASH confirmed the [Phase 1 business workflow](docs/phases/01-project-foundation.md#business-review) and selected Vercel. The foundation builds locally. Phase 1 still needs the isolated Supabase integration check.
+**Checkpoint · 6 December 2026 (Cairo).** Phase 1 is complete. Phase 2 employee access is implemented and live-tested against the hosted development project. The permanent development administrator was created for ASH’s confirmed email and sign-in passed. Recovery email verification is pending.
 
 ## What the next agent inherits
 
@@ -8,13 +8,13 @@
 |---|---|
 | Requirements and planning | The [master specification](docs/MASTER_SPECIFICATION.md) matches the supplied original. All 21 required documents and all ten [phase guides](docs/ROADMAP.md) are present. Their acceptance checks describe future work. |
 | Architecture | The [decision record](docs/DECISIONS.md) captures the Next.js modular monolith, Supabase access strategy, and how stock and money movements are posted. The [conceptual ERD](docs/ERD.md) and [command contracts](docs/API_CONTRACTS.md) were reviewed against the Phase 0 scenarios. |
-| Implementation | Phase 1 has a Next.js workspace, Arabic RTL development previews, Supabase client setup, and a local and CI test suite. Phases 2–9 are unstarted. Migrations and deployment are pending. |
-| Supabase | ASH designated the [supplied project](docs/phases/01-project-foundation.md#supabase-project-supplied-by-ash) for production and authorized direct work on it. Its public Auth endpoint returned HTTP 200. The connector denied project access. The developer environment remains pending. The database password appeared in chat. Its rotation by the project owner is pending confirmation. |
-| Verification | The locked install, strict type checking, lint, formatting, production build, 16 unit tests and two browser checks passed. The production build returned 404 for both previews. The isolated development connection remains pending. See the [Phase 1 verification record](docs/phases/01-project-foundation.md#verification). |
+| Implementation | [Phase 2](docs/phases/02-authentication-and-authorization.md) adds Arabic employee login, recovery and account administration, protected routes, and database permissions and audit history. Phases 3–9 are unstarted. |
+| Supabase | ASH confirmed `otjiidenyfwehxpeaycr` for development and `tmcnjamaijrlolmokirq` for production. The Phase 2 employee access and deferred provisioning migrations are applied on development. The server-only development key is in the ignored local env file. Both disposable Auth accounts and their application records were removed after the live test. |
+| Verification | Type checking, lint, formatting, the Webpack production build, 16 unit tests, four Chrome tests and hosted SQL policy tests passed. Live Chrome and signed-in Data API checks passed for provisioning, login, same-session revocation and deactivation. A hosted recovery token allowed a password change and sign-in with the new password. Recovery email delivery remains unverified. |
 
 ## Resume here
 
-1. Obtain an isolated Supabase development endpoint and its publishable key. Verify the Phase 1 build and connectivity with that configuration, then record the result in the [phase guide](docs/phases/01-project-foundation.md#verification). After Phase 1 closes, start the [Phase 2 business review](docs/phases/02-authentication-and-authorization.md).
+1. ASH requested a way to sign in without recovery email after Supabase rate-limited sending. The [development administrator password command](README.md#employee-access) uses Supabase Auth Admin and masked local input. Its live account lookup and mismatched-password guard passed. On request, the separate development cashier was given shorter login credentials (`cashier@example.com`) and its sign-in was verified again. Deactivate that test account when ASH finishes testing. Permanent administrator access and email recovery remain separate.
 2. Consult the updated [open questions](docs/OPEN_QUESTIONS.md) at the affected phases. Fiscal receipt requirements, branch printers, historical corrections and recovery targets still need ASH input. Record confirmed answers in the [decision record](docs/DECISIONS.md).
 
 ## Keep this handoff current

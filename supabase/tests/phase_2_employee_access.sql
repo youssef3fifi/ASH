@@ -1,0 +1,126 @@
+-- Run against the isolated development project. The fixtures are rolled back.
+begin;
+
+insert into auth.users (id, email)
+select 'b0000000-0000-4000-8000-000000000001', 'admin@phase2-test.invalid'
+where not exists (select from public.employees where role = 'admin');
+update auth.users set raw_app_meta_data =
+  '{"ash_employee":{"display_name":"Test administrator","role":"admin"}}'
+where id = 'b0000000-0000-4000-8000-000000000001';
+set constraints auth.ash_provision_employee immediate;
+
+select set_config('ash_test.admin_id', (select id::text from public.employees where role = 'admin'), true);
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('b0000000-0000-4000-8000-000000000002', 'cashier@phase2-test.invalid',
+    jsonb_build_object('ash_employee', jsonb_build_object('display_name', 'Test cashier',
+      'role', 'cashier', 'actor_id', current_setting('ash_test.admin_id')))),
+  ('b0000000-0000-4000-8000-000000000003', 'technician@phase2-test.invalid',
+    jsonb_build_object('ash_employee', jsonb_build_object('display_name', 'Test technician',
+      'role', 'technician', 'actor_id', current_setting('ash_test.admin_id'))));
+
+do $$
+begin
+  begin
+    insert into auth.users (id, email, raw_app_meta_data)
+    values ('b0000000-0000-4000-8000-000000000004', 'second-admin@phase2-test.invalid',
+      '{"ash_employee":{"display_name":"Second administrator","role":"admin"}}');
+    raise exception 'A second administrator was accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into auth.users (id, email, raw_user_meta_data)
+    values ('b0000000-0000-4000-8000-000000000005', 'signup@phase2-test.invalid',
+      '{"ash_employee":{"display_name":"Public signup","role":"admin"}}');
+    raise exception 'A public signup was accepted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000002', true);
+do $$
+begin
+  if (select count(*) from public.employees) <> 1
+    or not ash_private.can_read_sales_invoice('b0000000-0000-4000-8000-000000000002')
+    or ash_private.can_read_sales_invoice(current_setting('ash_test.admin_id')::uuid)
+    or public.employee_has_permission('finance.read_costs')
+    or public.employee_has_permission('finance.read_profits')
+  then raise exception 'Cashier defaults or employee RLS are incorrect';
+  end if;
+  begin
+    perform public.set_employee_override('b0000000-0000-4000-8000-000000000002', 'finance.read_costs', true);
+    raise exception 'A cashier granted themselves financial access';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000003', true);
+do $$
+begin
+  if not ash_private.can_read_repair_job('b0000000-0000-4000-8000-000000000003')
+    or ash_private.can_read_repair_job(null)
+    or ash_private.can_read_repair_job('b0000000-0000-4000-8000-000000000002')
+  then raise exception 'Technician assignment scope is incorrect';
+  end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
+select public.set_employee_override('b0000000-0000-4000-8000-000000000002', 'finance.read_costs', true);
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000002', true);
+do $$
+begin
+  if not public.employee_has_permission('finance.read_costs') then
+    raise exception 'An individual grant was ignored';
+  end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
+select public.set_employee_override('b0000000-0000-4000-8000-000000000002', 'finance.read_costs', false);
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000002', true);
+do $$
+begin
+  if public.employee_has_permission('finance.read_costs') then
+    raise exception 'An existing identity retained a revoked permission';
+  end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
+select public.set_employee_active('b0000000-0000-4000-8000-000000000002', false);
+do $$
+begin
+  if (select count(*) from public.security_audit
+    where employee_id = 'b0000000-0000-4000-8000-000000000002') <> 4 then
+    raise exception 'Employee security history is incomplete or duplicated';
+  end if;
+  begin
+    delete from public.security_audit;
+    raise exception 'An application user can delete security history';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000002', true);
+do $$
+begin
+  if exists (select from public.employees)
+    or exists (select from public.permissions)
+    or public.employee_has_permission('sales.checkout')
+    or ash_private.can_read_sales_invoice('b0000000-0000-4000-8000-000000000002')
+  then raise exception 'A deactivated employee retained access';
+  end if;
+  begin
+    perform public.set_employee_active('b0000000-0000-4000-8000-000000000002', true);
+    raise exception 'A deactivated employee could reactivate their account';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+rollback;
+select 'phase_2_employee_access passed' as result;
