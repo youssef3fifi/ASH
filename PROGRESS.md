@@ -1,6 +1,6 @@
 # ASH project handoff
 
-**Checkpoint · 6 December 2026 (Cairo).** ASH designated Supabase project `otjiidenyfwehxpeaycr` as the [development environment](docs/phases/01-project-foundation.md#development-supabase-project). The foundation builds and passes its unit tests with that configuration. Phase 1 still needs one live request to the development endpoint.
+**Checkpoint · 6 December 2026 (Cairo).** ASH designated Supabase project `otjiidenyfwehxpeaycr` as the [development environment](docs/phases/01-project-foundation.md#development-supabase-project). The foundation builds, passes its unit tests and connects with that configuration. Phase 1 is complete.
 
 ## What the next agent inherits
 
@@ -14,7 +14,7 @@
 
 ## Resume here
 
-1. From a network that allows `otjiidenyfwehxpeaycr.supabase.co` (the personal cloud environment "ASH" allows it), confirm `/auth/v1/health` answers with the development publishable key, then record the result in the [phase guide](docs/phases/01-project-foundation.md#verification). After Phase 1 closes, start the [Phase 2 business review](docs/phases/02-authentication-and-authorization.md).
+1. Start the [Phase 2 business review](docs/phases/02-authentication-and-authorization.md).
 2. Consult the updated [open questions](docs/OPEN_QUESTIONS.md) at the affected phases. Fiscal receipt requirements, branch printers, historical corrections and recovery targets still need ASH input. Record confirmed answers in the [decision record](docs/DECISIONS.md).
 
 ## Keep this handoff current
