@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StatusMessage } from "@/components/ui/status-message";
 import { validateOpeningBalance } from "./opening-balance";
 
 export function OpeningBalancePreview() {
@@ -35,7 +37,8 @@ export function OpeningBalancePreview() {
             setError(null);
             setValid(false);
           }}
-          className="text-right"
+          placeholder="٠"
+          className="text-right text-lg font-bold"
         />
         {error && (
           <p
@@ -47,16 +50,11 @@ export function OpeningBalancePreview() {
           </p>
         )}
       </div>
-      <button
-        className="min-h-12 rounded-md bg-primary px-5 font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        type="submit"
-      >
+      <button className={buttonClass("primary", "min-h-12 px-5")} type="submit">
         تحقق من الرصيد
       </button>
       {valid && (
-        <p role="status" className="text-sm text-primary">
-          المبلغ صحيح. دي معاينة.
-        </p>
+        <StatusMessage tone="success">المبلغ صحيح. دي معاينة.</StatusMessage>
       )}
     </form>
   );

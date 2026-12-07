@@ -1,5 +1,7 @@
-import { AuthForm } from "@/components/auth-form";
-import { Input } from "@/components/ui/input";
+import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { PasswordInput } from "@/components/password-input";
+import { AuthForm, Field } from "@/components/auth-form";
 import { requireEmployee } from "@/lib/employee-session";
 import { updatePassword } from "@/modules/auth/actions";
 
@@ -13,26 +15,45 @@ export default async function UpdatePasswordPage({
   return (
     <AuthForm
       action={updatePassword}
+      icon={ShieldCheck}
       title="تغيير كلمة المرور"
+      description="اختار كلمة مرور قوية ومتستخدمهاش في أي مكان تاني."
       submit="حفظ كلمة المرور"
       message={
         status === "invalid"
-          ? "تعذر حفظ كلمة المرور. استخدم كلمة مرور جديدة من ١٢ حرف على الأقل."
+          ? {
+              text: "تعذر حفظ كلمة المرور. استخدم كلمة مرور جديدة من ١٢ حرف على الأقل.",
+              tone: "error",
+            }
           : undefined
       }
+      footer={
+        <Link
+          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+          href="/workspace"
+        >
+          <ArrowRight aria-hidden className="size-4" />
+          العودة لمساحة العمل
+        </Link>
+      }
     >
-      <label className="grid gap-2">
-        كلمة المرور الجديدة
-        <Input
+      <Field
+        id="password"
+        label="كلمة المرور الجديدة"
+        icon={LockKeyhole}
+        hint="١٢ حرف على الأقل."
+      >
+        <PasswordInput
+          id="password"
           name="password"
-          type="password"
           dir="ltr"
           autoComplete="new-password"
+          className="pr-10"
           minLength={12}
           maxLength={128}
           required
         />
-      </label>
+      </Field>
     </AuthForm>
   );
 }
