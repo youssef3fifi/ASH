@@ -1,7 +1,7 @@
 import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { PasswordInput } from "@/components/password-input";
 import { AuthForm, Field } from "@/components/auth-form";
-import { Input } from "@/components/ui/input";
 import { requireEmployee } from "@/lib/employee-session";
 import { updatePassword } from "@/modules/auth/actions";
 
@@ -38,13 +38,14 @@ export default async function UpdatePasswordPage({
       }
     >
       <Field
+        id="password"
         label="كلمة المرور الجديدة"
         icon={LockKeyhole}
         hint="١٢ حرف على الأقل."
       >
-        <Input
+        <PasswordInput
+          id="password"
           name="password"
-          type="password"
           dir="ltr"
           autoComplete="new-password"
           className="pr-10"

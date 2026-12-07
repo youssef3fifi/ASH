@@ -1,7 +1,9 @@
 import {
   CalendarDays,
+  CircleCheck,
   KeyRound,
   LayoutDashboard,
+  ShieldCheck,
   UsersRound,
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
@@ -9,9 +11,20 @@ import { NavTile } from "@/components/nav-tile";
 import { Badge } from "@/components/ui/badge";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { BUSINESS_TIME_ZONE, cairoBusinessDate } from "@/lib/business-date";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
-import { roleTones } from "@/modules/employees/labels";
+import {
+  requireEmployee,
+  roleLabels,
+  type EmployeeRole,
+} from "@/lib/employee-session";
+import {
+  permissionGroup,
+  permissionGroupLabels,
+  permissionLabels,
+  roleTones,
+} from "@/modules/employees/labels";
 import { roleIcons } from "@/modules/employees/role-icon";
+
+const count = new Intl.NumberFormat("ar-EG");
 
 type Tile = {
   href: string;
@@ -22,7 +35,30 @@ type Tile = {
 };
 
 export default async function WorkspacePage() {
-  const { employee } = await requireEmployee();
+  const { supabase, employee } = await requireEmployee();
+  const [permissions, overrides] = await Promise.all([
+    supabase
+      .from("permissions")
+      .select("code, default_roles")
+      .order("code")
+      .returns<{ code: string; default_roles: EmployeeRole[] }[]>(),
+    supabase
+      .from("employee_permission_overrides")
+      .select("permission_code, allowed")
+      .eq("employee_id", employee.id)
+      .returns<{ permission_code: string; allowed: boolean }[]>(),
+  ]);
+  const granted = (permissions.data ?? []).filter((permission) => {
+    const override = overrides.data?.find(
+      (entry) => entry.permission_code === permission.code,
+    );
+    return override
+      ? override.allowed
+      : permission.default_roles.includes(employee.role);
+  });
+  const grantedGroups = Map.groupBy(granted, (permission) =>
+    permissionGroup(permission.code),
+  );
   const now = new Date();
   const today = new Intl.DateTimeFormat("ar-EG", {
     timeZone: BUSINESS_TIME_ZONE,
@@ -85,6 +121,55 @@ export default async function WorkspacePage() {
           </li>
         ))}
       </ul>
+
+      {!permissions.error && !overrides.error && (
+        <section
+          aria-labelledby="my-permissions"
+          className="mt-10 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+        >
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="my-permissions"
+              className="flex items-center gap-2 text-lg font-bold"
+            >
+              <ShieldCheck aria-hidden className="size-5 text-primary" />
+              صلاحياتك الحالية
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {count.format(granted.length)} صلاحية · يحددها المدير
+            </span>
+          </div>
+          {granted.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {[...grantedGroups].map(([group, entries]) => (
+                <div key={group} className="grid content-start gap-2">
+                  <h3 className="text-sm font-bold text-muted-foreground">
+                    {permissionGroupLabels[group] ?? group}
+                  </h3>
+                  <ul className="grid gap-1.5">
+                    {entries.map((permission) => (
+                      <li
+                        key={permission.code}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <CircleCheck
+                          aria-hidden
+                          className="size-4 shrink-0 text-success"
+                        />
+                        {permissionLabels[permission.code] ?? permission.code}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">
+              مفيش صلاحيات مفعّلة لحسابك دلوقتي. تواصل مع المدير.
+            </p>
+          )}
+        </section>
+      )}
     </WorkspaceShell>
   );
 }

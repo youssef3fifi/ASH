@@ -2,10 +2,8 @@ import {
   Ban,
   ChevronDown,
   CircleCheck,
-  CircleX,
   KeyRound,
   Mail,
-  Save,
   ShieldCheck,
   UserPlus,
   UserRound,
@@ -15,9 +13,10 @@ import {
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { Field } from "@/components/auth-form";
+import { PasswordInput } from "@/components/password-input";
+import { SubmitButton } from "@/components/submit-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
@@ -37,7 +36,9 @@ import {
   permissionLabels,
   roleTones,
 } from "@/modules/employees/labels";
+import { PermissionRow } from "@/modules/employees/permission-row";
 import { roleIcons } from "@/modules/employees/role-icon";
+import { StatusToggle } from "@/modules/employees/status-toggle";
 
 type Employee = {
   id: string;
@@ -186,19 +187,21 @@ export default async function EmployeesPage({
             />
           </Field>
           <Field
+            id="new-password"
             label="كلمة المرور الأولية"
             icon={KeyRound}
             hint="١٢ حرف على الأقل. الموظف يقدر يغيرها بعد أول دخول."
           >
-            <Input
+            <PasswordInput
+              id="new-password"
               name="password"
-              type="password"
               dir="ltr"
               autoComplete="new-password"
               className="pr-10"
               required
               minLength={12}
-              maxLength={128}
+              maxLength={72}
+              allowGenerate
             />
           </Field>
           <label className="grid gap-1.5">
@@ -208,10 +211,10 @@ export default async function EmployeesPage({
               <option value="technician">الفني</option>
             </Select>
           </label>
-          <button className={buttonClass("primary", "min-h-12")}>
+          <SubmitButton className="min-h-12" pendingText="جاري الإنشاء…">
             <UserPlus aria-hidden />
             إنشاء الحساب
-          </button>
+          </SubmitButton>
         </form>
 
         <section aria-labelledby="staff-heading">
@@ -261,33 +264,12 @@ export default async function EmployeesPage({
                       </p>
                     </div>
                     {employee.role !== "admin" && (
-                      <form action={changeEmployeeStatus}>
-                        <input
-                          type="hidden"
-                          name="employee"
-                          value={employee.id}
-                        />
-                        <input
-                          type="hidden"
-                          name="active"
-                          value={String(!employee.active)}
-                        />
-                        <button
-                          className={buttonClass(
-                            employee.active ? "danger" : "secondary",
-                            "min-h-10 text-sm",
-                          )}
-                        >
-                          {employee.active ? (
-                            <UserRoundX aria-hidden />
-                          ) : (
-                            <UserRoundCheck aria-hidden />
-                          )}
-                          {employee.active
-                            ? "إيقاف الحساب"
-                            : "إعادة تفعيل الحساب"}
-                        </button>
-                      </form>
+                      <StatusToggle
+                        action={changeEmployeeStatus}
+                        employeeId={employee.id}
+                        name={employee.display_name}
+                        active={employee.active}
+                      />
                     )}
                   </div>
                   {employee.role !== "admin" && (
@@ -320,80 +302,24 @@ export default async function EmployeesPage({
                                   (entry) =>
                                     entry.permission_code === permission.code,
                                 );
-                                const inherited =
-                                  permission.default_roles.includes(
-                                    employee.role,
-                                  );
-                                const allowed = override
-                                  ? override.allowed
-                                  : inherited;
                                 return (
                                   <li key={permission.code}>
-                                    <form
+                                    <PermissionRow
                                       action={changeEmployeePermission}
-                                      className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2.5"
-                                    >
-                                      <input
-                                        type="hidden"
-                                        name="employee"
-                                        value={employee.id}
-                                      />
-                                      <input
-                                        type="hidden"
-                                        name="permission"
-                                        value={permission.code}
-                                      />
-                                      {allowed ? (
-                                        <CircleCheck
-                                          aria-label="مسموح"
-                                          className="size-5 shrink-0 text-success"
-                                        />
-                                      ) : (
-                                        <CircleX
-                                          aria-label="ممنوع"
-                                          className="size-5 shrink-0 text-muted-foreground"
-                                        />
+                                      employeeId={employee.id}
+                                      code={permission.code}
+                                      label={label}
+                                      inherited={permission.default_roles.includes(
+                                        employee.role,
                                       )}
-                                      <label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-                                        <span className="min-w-40 flex-1 text-sm font-semibold">
-                                          {label}
-                                        </span>
-                                        <Select
-                                          name="allowed"
-                                          className={`min-h-10 text-sm ${
-                                            override
-                                              ? "border-accent bg-accent-soft/50"
-                                              : ""
-                                          }`}
-                                          defaultValue={
-                                            override
-                                              ? String(override.allowed)
-                                              : "default"
-                                          }
-                                        >
-                                          <option value="default">
-                                            {inherited
-                                              ? "حسب الدور · مسموح"
-                                              : "حسب الدور · ممنوع"}
-                                          </option>
-                                          <option value="true">
-                                            سماح للموظف
-                                          </option>
-                                          <option value="false">
-                                            منع للموظف
-                                          </option>
-                                        </Select>
-                                      </label>
-                                      <button
-                                        className={buttonClass(
-                                          "secondary",
-                                          "min-h-10 px-3 text-sm",
-                                        )}
-                                      >
-                                        <Save aria-hidden />
-                                        حفظ الصلاحية
-                                      </button>
-                                    </form>
+                                      initial={
+                                        override
+                                          ? override.allowed
+                                            ? "true"
+                                            : "false"
+                                          : "default"
+                                      }
+                                    />
                                   </li>
                                 );
                               })}
