@@ -1,5 +1,6 @@
 import { KeyRound, LockKeyhole, LogIn, Mail } from "lucide-react";
 import Link from "next/link";
+import { PasswordInput } from "@/components/password-input";
 import { AuthForm, Field } from "@/components/auth-form";
 import type { StatusTone } from "@/components/ui/status-message";
 import { Input } from "@/components/ui/input";
@@ -59,10 +60,10 @@ export default async function LoginPage({
           required
         />
       </Field>
-      <Field label="كلمة المرور" icon={LockKeyhole}>
-        <Input
+      <Field id="password" label="كلمة المرور" icon={LockKeyhole}>
+        <PasswordInput
+          id="password"
           name="password"
-          type="password"
           dir="ltr"
           autoComplete="current-password"
           className="pr-10"

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { SubmitButton } from "@/components/submit-button";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
 
@@ -92,9 +93,7 @@ export function AuthForm({
               <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
             )}
             {children}
-            <button className={buttonClass("primary", "min-h-12 w-full")}>
-              {submit}
-            </button>
+            <SubmitButton className="min-h-12 w-full">{submit}</SubmitButton>
             {footer && (
               <div className="border-t border-border pt-4 text-center text-sm">
                 {footer}
@@ -107,32 +106,49 @@ export function AuthForm({
   );
 }
 
-/** Pair with an Input that has `pr-10` when an icon is given (the app is RTL, inputs may be LTR). */
+/**
+ * Pair with an Input that has `pr-10` when an icon is given (the app is RTL, inputs may be LTR).
+ * Pass `id` (and the same id on the control) when the field holds more than one control.
+ */
 export function Field({
+  id,
   label,
   icon: Icon,
   hint,
   children,
 }: {
+  id?: string;
   label: string;
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   hint?: string;
   children: ReactNode;
 }) {
+  const control = (
+    <span className="relative block">
+      {Icon && (
+        <Icon
+          aria-hidden
+          className="pointer-events-none absolute top-6 right-3 z-10 size-5 -translate-y-1/2 text-muted-foreground"
+        />
+      )}
+      {children}
+    </span>
+  );
   return (
     <div className="grid gap-1.5">
-      <label className="grid gap-1.5">
-        <span className="text-sm font-bold">{label}</span>
-        <span className="relative block">
-          {Icon && (
-            <Icon
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted-foreground"
-            />
-          )}
-          {children}
-        </span>
-      </label>
+      {id ? (
+        <>
+          <label htmlFor={id} className="text-sm font-bold">
+            {label}
+          </label>
+          {control}
+        </>
+      ) : (
+        <label className="grid gap-1.5">
+          <span className="text-sm font-bold">{label}</span>
+          {control}
+        </label>
+      )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

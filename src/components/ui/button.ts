@@ -11,10 +11,13 @@ const variants = {
   ghost: "text-primary hover:bg-primary-soft",
   danger:
     "border border-destructive/25 bg-card text-destructive hover:bg-destructive-soft",
+  destructive: "bg-destructive text-white shadow-sm hover:bg-destructive/90",
 } as const;
 
+export type ButtonVariant = keyof typeof variants;
+
 export function buttonClass(
-  variant: keyof typeof variants = "primary",
+  variant: ButtonVariant = "primary",
   className?: string,
 ) {
   return cn(base, variants[variant], className);
