@@ -38,3 +38,19 @@ test("technician sees the agreed empty state on a phone", async ({ page }) => {
     375,
   );
 });
+
+test("signed-out visitors land on the login page from the root", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { name: "تسجيل دخول الموظفين" }),
+  ).toBeVisible();
+});
+
+test("preview links stay reachable in development", async ({ page }) => {
+  await page.goto("/preview");
+  await expect(page.getByRole("link", { name: /فتح وردية/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /طلبات الصيانة/ })).toBeVisible();
+});
