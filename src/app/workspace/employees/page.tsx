@@ -39,6 +39,7 @@ import {
 import { PermissionRow } from "@/modules/employees/permission-row";
 import { roleIcons } from "@/modules/employees/role-icon";
 import { StatusToggle } from "@/modules/employees/status-toggle";
+import { passwordMessages } from "@/lib/password-policy";
 
 type Employee = {
   id: string;
@@ -60,7 +61,9 @@ const messages: Record<string, { text: string; tone: StatusTone }> = {
     text: "تعذر حفظ التغيير. راجع البيانات وحاول مرة ثانية.",
     tone: "error",
   },
-  unavailable: { text: "إنشاء الحسابات غير متاح حالياً.", tone: "info" },
+  unavailable: { text: "إدارة الحسابات غير متاحة حالياً.", tone: "info" },
+  "password-short": { text: passwordMessages.short, tone: "error" },
+  "password-long": { text: passwordMessages.long, tone: "error" },
 };
 
 const count = new Intl.NumberFormat("ar-EG");
@@ -190,7 +193,7 @@ export default async function EmployeesPage({
             id="new-password"
             label="كلمة المرور الأولية"
             icon={KeyRound}
-            hint="١٢ حرف على الأقل. الموظف يقدر يغيرها بعد أول دخول."
+            hint="من ١٢ لـ ٧٢ حرف إنجليزي (الحرف العربي بحرفين). الموظف يقدر يغيرها بعد أول دخول."
           >
             <PasswordInput
               id="new-password"
@@ -200,7 +203,7 @@ export default async function EmployeesPage({
               className="pr-10"
               required
               minLength={12}
-              maxLength={72}
+              enforcePolicy
               allowGenerate
             />
           </Field>

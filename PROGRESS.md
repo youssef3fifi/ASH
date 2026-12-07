@@ -14,8 +14,9 @@
 
 ## Resume here
 
-1. ASH requested a way to sign in without recovery email after Supabase rate-limited sending. The [development administrator password command](README.md#employee-access) uses Supabase Auth Admin and masked local input. Its live account lookup and mismatched-password guard passed. On request, the separate development cashier was given shorter login credentials (`cashier@example.com`) and its sign-in was verified again. Deactivate that test account when ASH finishes testing. Permanent administrator access and email recovery remain separate.
-2. Consult the updated [open questions](docs/OPEN_QUESTIONS.md) at the affected phases. Fiscal receipt requirements, branch printers, historical corrections and recovery targets still need ASH input. Record confirmed answers in the [decision record](docs/DECISIONS.md).
+1. Phase 2 review fixes (7 December) are on branch `phase-2-authentication-and-authorization`. Apply `20261207190000_phase_2_technician_collection.sql` on development and run the live checks listed in the [Phase 2 handoff](docs/phases/02-authentication-and-authorization.md#review-fixes-on-7-december-2026). Open question for ASH: the administrator cannot be given cashier-only permissions such as returns, because overrides exclude the administrator.
+2. ASH requested a way to sign in without recovery email after Supabase rate-limited sending. The [development administrator password command](README.md#employee-access) uses Supabase Auth Admin and masked local input. Its live account lookup and mismatched-password guard passed. On request, the separate development cashier was given shorter login credentials (`cashier@example.com`) and its sign-in was verified again. Deactivate that test account when ASH finishes testing. Permanent administrator access and email recovery remain separate.
+3. Consult the updated [open questions](docs/OPEN_QUESTIONS.md) at the affected phases. Fiscal receipt requirements, branch printers, historical corrections and recovery targets still need ASH input. Record confirmed answers in the [decision record](docs/DECISIONS.md).
 
 ## Keep this handoff current
 

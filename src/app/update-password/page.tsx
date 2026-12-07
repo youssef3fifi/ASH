@@ -1,17 +1,43 @@
-import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowRight, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { PasswordInput } from "@/components/password-input";
 import { AuthForm, Field } from "@/components/auth-form";
+import type { StatusTone } from "@/components/ui/status-message";
 import { requireEmployee } from "@/lib/employee-session";
+import { passwordMessages } from "@/lib/password-policy";
 import { updatePassword } from "@/modules/auth/actions";
+import { isRecentRecovery } from "@/modules/auth/recovery-session";
+
+const messages: Record<string, { text: string; tone: StatusTone }> = {
+  invalid: {
+    text: "تعذر حفظ كلمة المرور. حاول مرة ثانية.",
+    tone: "error",
+  },
+  current: {
+    text: "كلمة المرور الحالية غير صحيحة. لو نسيتها، اطلب رابط استرجاع من صفحة الدخول.",
+    tone: "error",
+  },
+  same: {
+    text: "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.",
+    tone: "error",
+  },
+  weak: {
+    text: "كلمة المرور دي ضعيفة أو منتشرة. اختار كلمة مرور تانية.",
+    tone: "error",
+  },
+  "password-short": { text: passwordMessages.short, tone: "error" },
+  "password-long": { text: passwordMessages.long, tone: "error" },
+};
 
 export default async function UpdatePasswordPage({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  await requireEmployee();
+  const { supabase } = await requireEmployee();
   const { status } = await searchParams;
+  const { data } = await supabase.auth.getClaims();
+  const recovery = data ? isRecentRecovery(data.claims) : false;
   return (
     <AuthForm
       action={updatePassword}
@@ -20,12 +46,7 @@ export default async function UpdatePasswordPage({
       description="اختار كلمة مرور قوية ومتستخدمهاش في أي مكان تاني."
       submit="حفظ كلمة المرور"
       message={
-        status === "invalid"
-          ? {
-              text: "تعذر حفظ كلمة المرور. استخدم كلمة مرور جديدة من ١٢ حرف على الأقل.",
-              tone: "error",
-            }
-          : undefined
+        status && Object.hasOwn(messages, status) ? messages[status] : undefined
       }
       footer={
         <Link
@@ -37,11 +58,28 @@ export default async function UpdatePasswordPage({
         </Link>
       }
     >
+      {!recovery && (
+        <Field
+          id="current-password"
+          label="كلمة المرور الحالية"
+          icon={KeyRound}
+        >
+          <PasswordInput
+            id="current-password"
+            name="current_password"
+            dir="ltr"
+            autoComplete="current-password"
+            className="pr-10"
+            maxLength={256}
+            required
+          />
+        </Field>
+      )}
       <Field
         id="password"
         label="كلمة المرور الجديدة"
         icon={LockKeyhole}
-        hint="١٢ حرف على الأقل."
+        hint="من ١٢ لـ ٧٢ حرف إنجليزي (الحرف العربي بحرفين)."
       >
         <PasswordInput
           id="password"
@@ -50,7 +88,7 @@ export default async function UpdatePasswordPage({
           autoComplete="new-password"
           className="pr-10"
           minLength={12}
-          maxLength={128}
+          enforcePolicy
           required
         />
       </Field>

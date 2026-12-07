@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/lib/employee-session";
+import { passwordProblem } from "@/lib/password-policy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+// Effectively permanent; reactivation lifts it with "none".
+const deactivatedBan = "876000h";
 
 const employeeIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,11 +25,11 @@ export async function createEmployee(form: FormData) {
     email.length > 254 ||
     !emailPattern.test(email.trim()) ||
     typeof password !== "string" ||
-    password.length < 12 ||
-    password.length > 128 ||
     (role !== "cashier" && role !== "technician")
   )
     redirect("/workspace/employees?status=invalid");
+  const problem = passwordProblem(password);
+  if (problem) redirect(`/workspace/employees?status=password-${problem}`);
 
   const admin = createSupabaseAdminClient();
   if (!admin) redirect("/workspace/employees?status=unavailable");
@@ -55,9 +59,28 @@ export async function changeEmployeeStatus(form: FormData) {
   ) {
     redirect("/workspace/employees?status=invalid");
   }
+  const active = state === "true";
+  const admin = createSupabaseAdminClient();
+  if (!admin) redirect("/workspace/employees?status=unavailable");
+  const { data: target, error: targetError } = await supabase
+    .from("employees")
+    .select("id")
+    .eq("id", id)
+    .neq("role", "admin")
+    .maybeSingle();
+  if (targetError || !target) redirect("/workspace/employees?status=failed");
+
+  // The Auth ban blocks sign-in, token refresh and password recovery; the
+  // employee record governs app and database access and is audited. Change
+  // Auth first: if the record update then fails, the page still shows the old
+  // state, and pressing the same button again completes both steps.
+  const { error: banError } = await admin.auth.admin.updateUserById(id, {
+    ban_duration: active ? "none" : deactivatedBan,
+  });
+  if (banError) redirect("/workspace/employees?status=failed");
   const { error } = await supabase.rpc("set_employee_active", {
     target_id: id,
-    new_active: state === "true",
+    new_active: active,
   });
   redirect(
     error

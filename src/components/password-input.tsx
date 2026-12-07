@@ -3,6 +3,7 @@
 import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
+import { passwordMessages, passwordProblem } from "@/lib/password-policy";
 import { cn } from "@/lib/utils";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -14,12 +15,25 @@ function generatePassword(length = 16) {
   );
 }
 
-/** Use inside a Field that has an `id`; the field's icon sits on the right, the toggle on the left. */
+function checkPolicy(element: HTMLInputElement) {
+  const problem = element.value ? passwordProblem(element.value) : null;
+  element.setCustomValidity(problem ? passwordMessages[problem] : "");
+}
+
+/**
+ * Use inside a Field that has an `id`; the field's icon sits on the right, the toggle on the left.
+ * `enforcePolicy` applies the new-password rules (12 characters, 72 UTF-8 bytes) in the browser.
+ */
 export function PasswordInput({
   allowGenerate = false,
+  enforcePolicy = false,
   className,
+  onInput,
   ...props
-}: Omit<ComponentProps<"input">, "type"> & { allowGenerate?: boolean }) {
+}: Omit<ComponentProps<"input">, "type"> & {
+  allowGenerate?: boolean;
+  enforcePolicy?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [visible, setVisible] = useState(false);
   return (
@@ -27,6 +41,10 @@ export function PasswordInput({
       <Input
         ref={input}
         {...props}
+        onInput={(event) => {
+          if (enforcePolicy) checkPolicy(event.currentTarget);
+          onInput?.(event);
+        }}
         type={visible ? "text" : "password"}
         className={cn("pl-12", className)}
       />
@@ -49,6 +67,7 @@ export function PasswordInput({
           onClick={() => {
             if (!input.current) return;
             input.current.value = generatePassword();
+            if (enforcePolicy) checkPolicy(input.current);
             setVisible(true);
             input.current.focus();
           }}

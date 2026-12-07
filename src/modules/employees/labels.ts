@@ -18,6 +18,8 @@ export const permissionLabels: Record<string, string> = {
   "inventory.request_parts": "طلب قطع الغيار",
   "purchasing.manage": "إدارة المشتريات",
   "finance.collect": "تحصيل المدفوعات",
+  "finance.collect_assigned": "تحصيل مدفوعات الزيارات المنزلية المسندة",
+  "finance.start_handover": "تسليم العهدة النقدية للكاشير",
   "finance.receive_custody": "استلام عهدة الفني",
   "finance.record_expense": "تسجيل المصروفات",
   "finance.manage": "إدارة الحسابات",

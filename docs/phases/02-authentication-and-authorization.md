@@ -52,6 +52,14 @@ The app provides Arabic login, password recovery, an employee workspace and admi
 
 The permanent development administrator was created for ASH’s confirmed email and verified by signing in. ASH added the local recovery callback to the Supabase Auth redirect list. Phase 2 remains open for verification of the recovery email and callback through the app. After recovery verification, begin the [Phase 3 business review](03-product-and-inventory.md).
 
+### Review fixes on 7 December 2026
+
+- The [technician collection migration](../../supabase/migrations/20261207190000_phase_2_technician_collection.sql) adds `finance.collect_assigned` and `finance.start_handover` for technicians and the `can_collect_repair_job` predicate. Cashiers keep company-wide `finance.collect` and `finance.receive_custody`. It is not yet applied on development.
+- Deactivation also bans the Supabase Auth user, which blocks sign-in, token refresh and recovery. Reactivation lifts the ban. Auth changes first, so a failed record update can be retried with the same button.
+- Changing a password requires the current password. A session opened from a recovery link in the last 15 minutes skips that check. Supabase's own “Secure password change” setting is not required.
+- New passwords are limited to 72 UTF-8 bytes, Supabase's bcrypt limit, in the browser and on the server. An Arabic letter counts as two bytes.
+- Live verification on development is pending: apply the migration, run the [SQL policy test](../../supabase/tests/phase_2_employee_access.sql), deactivate and reactivate a test employee, and change a password with and without a recovery link.
+
 ## Reference documents
 
 [Permissions](../PERMISSIONS.md) · [Security](../SECURITY.md) · [ERD](../ERD.md)
