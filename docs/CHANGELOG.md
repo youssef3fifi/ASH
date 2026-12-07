@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-06 · Phase 1 development environment
+
+ASH designated its empty second Supabase project as the development environment. The build, unit tests and live connectivity check passed with its configuration. Phase 1 is complete. See the [Phase 1 guide](phases/01-project-foundation.md#verification).
+
 ## 2026-12-02 · Phase 1 foundation
 
 Added the Next.js workspace, Arabic RTL cashier and technician previews, Supabase client configuration and automated checks. ASH selected Vercel for deployment. The [Phase 1 guide](phases/01-project-foundation.md#verification) records verification and the pending development integration check.

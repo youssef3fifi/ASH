@@ -18,6 +18,10 @@ For the acceptance example, a cashier with no open shift counts EGP 500 and reco
 
 Architecture accepted. A separate development environment is available for integration checks.
 
+## Development Supabase project
+
+On 6 December 2026 ASH chose its unused project `otjiidenyfwehxpeaycr` (URL `https://otjiidenyfwehxpeaycr.supabase.co`, region eu-west-1) as the isolated development environment. Copy its URL and publishable key from the Supabase dashboard into `.env.local`. Never use the production project for tests.
+
 ## Supabase project supplied by ASH
 
 On 2 December 2026, ASH reported creating an empty Supabase project, designated it for production and authorized direct work on it. Its public Auth metadata endpoint returned HTTP 200. The Supabase connector denied access to the table list, branch list and publishable keys, so the live schema and authenticated connectivity remain unverified. Integration tests require an isolated development environment. Phase 1 setup changes no hosted resources.
