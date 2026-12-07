@@ -24,6 +24,12 @@ test("shows recovery and rejects a callback without a code", async ({
   await expect(
     page.getByRole("heading", { name: "استرجاع كلمة المرور" }),
   ).toBeVisible();
+  await page
+    .getByRole("link", { name: "المدير: استرجع حسابك بكود الاسترجاع" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "استرجاع حساب المدير" }),
+  ).toBeVisible();
   await page.goto("/auth/recovery");
   await expect(page.getByRole("status")).toHaveText(
     "رابط الاسترجاع غير صالح. اطلب رابط جديد.",

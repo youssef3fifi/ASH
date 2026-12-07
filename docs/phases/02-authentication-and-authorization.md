@@ -60,11 +60,20 @@ The permanent development administrator was created for ASH’s confirmed email 
 - Changing a password requires the current password. A session opened from a recovery link in the last 15 minutes skips that check.
 - New passwords are limited to 72 UTF-8 bytes, Supabase's bcrypt limit, in the browser and on the server. An Arabic letter counts as two bytes.
 
+### Password resets without email (7 December 2026)
+
+Supabase's email rate limit blocked recovery testing, so ASH chose resets that need no email. Email recovery stays as a backup.
+
+- On the employee management page, the administrator sets a temporary password for a cashier or technician. Their sessions end, and every protected page sends them to change it at the next sign-in.
+- The administrator recovers their own account with one-time recovery codes on `/recover/code`. Eight codes are printed when the administrator is bootstrapped and can be reissued from the workspace after confirming the current password. Only SHA-256 hashes are stored. A used code ends the administrator's sessions.
+- The [password reset migration](../../supabase/migrations/20261207200000_phase_2_password_resets.sql) adds the `must_change_password` flag, the recovery-code table and audited operations for resets, password changes and code use.
+
 | Verification on 7 December | Result |
 |---|---|
 | Static checks | Type checking, lint, formatting, the production build, 21 unit tests and six Chrome tests passed. |
-| Database | Both migrations are applied on development. The rolled-back [SQL policy test](../../supabase/tests/phase_2_employee_access.sql) passed, including technician collection scope and an administrator grant. |
+| Database | All three migrations are applied on development. The rolled-back [SQL policy test](../../supabase/tests/phase_2_employee_access.sql) passed, including technician collection scope, an administrator grant, the forced change after a reset and single-use recovery codes. |
 | Live Auth and app | A scripted check against development passed 14 of 14 steps. A banned employee could not sign in, refresh an old session or use a recovery link, and could sign in again after unbanning. In the app, a wrong current password was rejected, the correct one changed the password, 37 Arabic letters were blocked, and a recovery-link session changed the password without the current one. Its `amr` claim was `otp`. |
+| No-email resets | A second live check passed 7 of 7 steps. A temporary password sent the employee to change it at sign-in, kept the workspace blocked until then, and cleared the requirement afterwards. A wrong recovery code was refused. Redeeming a valid code was verified only in the SQL test, so the development administrator's password was not changed. |
 
 ## Reference documents
 

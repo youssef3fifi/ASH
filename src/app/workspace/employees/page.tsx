@@ -3,6 +3,7 @@ import {
   ChevronDown,
   CircleCheck,
   KeyRound,
+  LockKeyhole,
   Mail,
   ShieldCheck,
   UserPlus,
@@ -28,6 +29,7 @@ import {
 import {
   changeEmployeePermission,
   changeEmployeeStatus,
+  resetEmployeePassword,
   createEmployee,
 } from "@/modules/employees/actions";
 import {
@@ -62,6 +64,10 @@ const messages: Record<string, { text: string; tone: StatusTone }> = {
     tone: "error",
   },
   unavailable: { text: "إدارة الحسابات غير متاحة حالياً.", tone: "info" },
+  "password-reset": {
+    text: "تم تعيين كلمة المرور المؤقتة وخروج الموظف من كل الأجهزة. بلّغه بيها، وهيغيرها أول ما يدخل.",
+    tone: "success",
+  },
   "password-short": { text: passwordMessages.short, tone: "error" },
   "password-long": { text: passwordMessages.long, tone: "error" },
 };
@@ -330,6 +336,53 @@ export default async function EmployeesPage({
                       ))}
                     </div>
                   </details>
+                  {employee.role !== "admin" && employee.active && (
+                    <details className="group border-t border-border">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                        <LockKeyhole aria-hidden className="size-5" />
+                        إعادة تعيين كلمة المرور
+                        <ChevronDown
+                          aria-hidden
+                          className="ms-auto size-5 transition group-open:rotate-180"
+                        />
+                      </summary>
+                      <form
+                        action={resetEmployeePassword}
+                        className="grid gap-3 px-4 pb-4"
+                      >
+                        <input
+                          type="hidden"
+                          name="employee"
+                          value={employee.id}
+                        />
+                        <Field
+                          id={`reset-${employee.id}`}
+                          label="كلمة مرور مؤقتة"
+                          icon={KeyRound}
+                          hint="الموظف هيخرج من كل الأجهزة، ولازم يغيرها أول ما يدخل."
+                        >
+                          <PasswordInput
+                            id={`reset-${employee.id}`}
+                            name="password"
+                            dir="ltr"
+                            autoComplete="new-password"
+                            className="pr-10"
+                            required
+                            minLength={12}
+                            enforcePolicy
+                            allowGenerate
+                          />
+                        </Field>
+                        <SubmitButton
+                          className="min-h-11 w-fit"
+                          pendingText="جاري التعيين…"
+                        >
+                          <LockKeyhole aria-hidden />
+                          تعيين كلمة المرور المؤقتة
+                        </SubmitButton>
+                      </form>
+                    </details>
+                  )}
                 </li>
               );
             })}

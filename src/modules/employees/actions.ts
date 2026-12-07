@@ -114,3 +114,45 @@ export async function changeEmployeePermission(form: FormData) {
       : "/workspace/employees?status=saved",
   );
 }
+
+/**
+ * Set a temporary password for a cashier or technician. Their sessions end and
+ * they must choose a new password at the next sign-in. No email is involved.
+ */
+export async function resetEmployeePassword(form: FormData) {
+  const { supabase } = await requireAdministrator(true);
+  const id = form.get("employee");
+  const password = form.get("password");
+  if (
+    typeof id !== "string" ||
+    !employeeIdPattern.test(id) ||
+    typeof password !== "string"
+  ) {
+    redirect("/workspace/employees?status=invalid");
+  }
+  const problem = passwordProblem(password);
+  if (problem) redirect(`/workspace/employees?status=password-${problem}`);
+  const admin = createSupabaseAdminClient();
+  if (!admin) redirect("/workspace/employees?status=unavailable");
+  const { data: target, error: targetError } = await supabase
+    .from("employees")
+    .select("id")
+    .eq("id", id)
+    .neq("role", "admin")
+    .maybeSingle();
+  if (targetError || !target) redirect("/workspace/employees?status=failed");
+
+  const { error: updateError } = await admin.auth.admin.updateUserById(id, {
+    password,
+  });
+  if (updateError) redirect("/workspace/employees?status=failed");
+  // Marks the password temporary, ends the employee's sessions and audits it.
+  const { error } = await supabase.rpc("record_password_reset", {
+    target_id: id,
+  });
+  redirect(
+    error
+      ? "/workspace/employees?status=failed"
+      : "/workspace/employees?status=password-reset",
+  );
+}

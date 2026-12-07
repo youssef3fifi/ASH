@@ -21,18 +21,33 @@ export async function employeeSession(writableCookies = false) {
 
   const { data: employee, error } = await supabase
     .from("employees")
-    .select("id, display_name, role")
+    .select("id, display_name, role, must_change_password")
     .eq("id", id)
     .eq("active", true)
-    .maybeSingle<{ id: string; display_name: string; role: EmployeeRole }>();
+    .maybeSingle<{
+      id: string;
+      display_name: string;
+      role: EmployeeRole;
+      must_change_password: boolean;
+    }>();
   if (error)
     throw new Error("Unable to read employee access", { cause: error });
   return { supabase, employee };
 }
 
-export async function requireEmployee(writableCookies = false) {
+/**
+ * After an administrator sets a temporary password, every protected page sends
+ * the employee to change it first. Only the password page opts out.
+ */
+export async function requireEmployee(
+  writableCookies = false,
+  { allowPendingPasswordChange = false } = {},
+) {
   const { supabase, employee } = await employeeSession(writableCookies);
   if (!employee || !supabase) redirect("/login");
+  if (employee.must_change_password && !allowPendingPasswordChange) {
+    redirect("/update-password?status=required");
+  }
   return { supabase, employee };
 }
 

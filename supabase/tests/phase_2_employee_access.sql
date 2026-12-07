@@ -112,6 +112,67 @@ end;
 $$;
 
 select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
+select public.record_password_reset('b0000000-0000-4000-8000-000000000003');
+select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-000000000003', true);
+do $$
+begin
+  if not (select must_change_password from public.employees) then
+    raise exception 'An administrator reset did not require a password change';
+  end if;
+  perform public.record_password_changed();
+  if (select must_change_password from public.employees) then
+    raise exception 'Changing the password did not clear the requirement';
+  end if;
+  begin
+    perform public.record_password_reset('b0000000-0000-4000-8000-000000000002');
+    raise exception 'A technician reset another employee''s password';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.issue_admin_recovery_codes(current_setting('ash_test.admin_id')::uuid,
+      array[repeat('a', 64)]);
+    raise exception 'An application user issued administrator recovery codes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.consume_admin_recovery_code('x@example.com', repeat('a', 64));
+    raise exception 'An application user can spend recovery codes';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+do $$
+declare
+  admin_id uuid := current_setting('ash_test.admin_id')::uuid;
+  admin_email text;
+begin
+  select email into admin_email from auth.users where id = admin_id;
+  perform public.issue_admin_recovery_codes(admin_id, array[repeat('a', 64), repeat('b', 64)]);
+  if public.count_admin_recovery_codes(admin_id) <> 2 then
+    raise exception 'Recovery codes were not issued';
+  end if;
+  if public.consume_admin_recovery_code(admin_email, repeat('c', 64)) is not null then
+    raise exception 'An unknown recovery code was accepted';
+  end if;
+  if public.consume_admin_recovery_code('nobody@example.com', repeat('a', 64)) is not null then
+    raise exception 'A recovery code worked for another email';
+  end if;
+  if public.consume_admin_recovery_code(upper(admin_email), repeat('a', 64)) is distinct from admin_id then
+    raise exception 'A valid recovery code was refused';
+  end if;
+  if public.consume_admin_recovery_code(admin_email, repeat('a', 64)) is not null then
+    raise exception 'A recovery code worked twice';
+  end if;
+  if public.count_admin_recovery_codes(admin_id) <> 1 then
+    raise exception 'Recovery code count is wrong after use';
+  end if;
+end;
+$$;
+set local role authenticated;
+
+select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
 select public.set_employee_active('b0000000-0000-4000-8000-000000000002', false);
 do $$
 begin
