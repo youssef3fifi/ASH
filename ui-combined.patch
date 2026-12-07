@@ -1,0 +1,2866 @@
+From 0be4acf40e24853bd3fa97e272381ac31fb22ee8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 17:49:57 +0000
+Subject: [PATCH 1/2] Give the employee screens a more visual Arabic UI
+
+Add Cairo font, lucide icons, branded header with user and sign-out,
+split login layout, toned status messages, role/status badges, stats,
+and permissions grouped by module. Server actions and form fields are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qudx4k3QaqS5DNEtSUuKn2
+---
+ PROGRESS.md                                   |   2 +-
+ package-lock.json                             |  20 +-
+ package.json                                  |   1 +
+ src/app/globals.css                           |  63 ++-
+ src/app/layout.tsx                            |  11 +-
+ src/app/login/page.tsx                        |  55 +-
+ src/app/not-found.tsx                         |  15 +-
+ src/app/page.tsx                              |  73 ++-
+ src/app/preview/cashier/page.tsx              |  25 +-
+ src/app/preview/technician/page.tsx           |  13 +-
+ src/app/recover/page.tsx                      |  58 +-
+ src/app/update-password/page.tsx              |  30 +-
+ src/app/workspace/employees/page.tsx          | 502 +++++++++++++-----
+ src/app/workspace/page.tsx                    |  98 +++-
+ src/components/auth-form.tsx                  | 136 ++++-
+ src/components/brand-mark.tsx                 |  44 ++
+ src/components/nav-tile.tsx                   |  43 ++
+ src/components/ui/avatar.tsx                  |  42 ++
+ src/components/ui/badge.tsx                   |  35 ++
+ src/components/ui/button.ts                   |  21 +
+ src/components/ui/input.tsx                   |  14 +-
+ src/components/ui/status-message.tsx          |  36 ++
+ src/components/workspace-shell.tsx            |  86 ++-
+ src/modules/employees/labels.ts               |  23 +
+ src/modules/employees/role-icon.tsx           |   8 +
+ .../shifts/opening-balance-preview.tsx        |  14 +-
+ 26 files changed, 1177 insertions(+), 291 deletions(-)
+ create mode 100644 src/components/brand-mark.tsx
+ create mode 100644 src/components/nav-tile.tsx
+ create mode 100644 src/components/ui/avatar.tsx
+ create mode 100644 src/components/ui/badge.tsx
+ create mode 100644 src/components/ui/button.ts
+ create mode 100644 src/components/ui/status-message.tsx
+ create mode 100644 src/modules/employees/role-icon.tsx
+
+diff --git a/PROGRESS.md b/PROGRESS.md
+index 2483992..4790fef 100644
+--- a/PROGRESS.md
++++ b/PROGRESS.md
+@@ -8,7 +8,7 @@
+ |---|---|
+ | Requirements and planning | The [master specification](docs/MASTER_SPECIFICATION.md) matches the supplied original. All 21 required documents and all ten [phase guides](docs/ROADMAP.md) are present. Their acceptance checks describe future work. |
+ | Architecture | The [decision record](docs/DECISIONS.md) captures the Next.js modular monolith, Supabase access strategy, and how stock and money movements are posted. The [conceptual ERD](docs/ERD.md) and [command contracts](docs/API_CONTRACTS.md) were reviewed against the Phase 0 scenarios. |
+-| Implementation | [Phase 2](docs/phases/02-authentication-and-authorization.md) adds Arabic employee login, recovery and account administration, protected routes, and database permissions and audit history. Phases 3–9 are unstarted. |
++| Implementation | [Phase 2](docs/phases/02-authentication-and-authorization.md) adds Arabic employee login, recovery and account administration, protected routes, and database permissions and audit history. Phases 3–9 are unstarted. A visual refresh (7 December, branch `claude/project-thread-2yeh0c`) adds the Cairo font, lucide icons, a branded header with the signed-in employee and sign-out, a split login layout, colored status messages, role and status badges, and permissions grouped by module. It changes no server actions or form fields. |
+ | Supabase | ASH confirmed `otjiidenyfwehxpeaycr` for development and `tmcnjamaijrlolmokirq` for production. The Phase 2 employee access and deferred provisioning migrations are applied on development. The server-only development key is in the ignored local env file. Both disposable Auth accounts and their application records were removed after the live test. |
+ | Verification | Type checking, lint, formatting, the Webpack production build, 16 unit tests, four Chrome tests and hosted SQL policy tests passed. Live Chrome and signed-in Data API checks passed for provisioning, login, same-session revocation and deactivation. A hosted recovery token allowed a password change and sign-in with the new password. Recovery email delivery remains unverified. |
+ 
+diff --git a/package-lock.json b/package-lock.json
+index 2722cca..f8f1064 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -11,6 +11,7 @@
+         "@supabase/ssr": "0.12.7",
+         "@supabase/supabase-js": "2.120.0",
+         "clsx": "2.1.1",
++        "lucide-react": "1.88.0",
+         "next": "16.4.6",
+         "react": "19.3.1",
+         "react-dom": "19.3.1",
+@@ -2140,7 +2141,7 @@
+       "version": "19.3.3",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz",
+       "integrity": "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT",
+       "dependencies": {
+         "csstype": "^3.2.2"
+@@ -3247,7 +3248,7 @@
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+       "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/damerau-levenshtein": {
+@@ -5506,6 +5507,21 @@
+         "yallist": "^3.0.2"
+       }
+     },
++    "node_modules/lucide-react": {
++      "version": "1.88.0",
++      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.88.0.tgz",
++      "integrity": "sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q==",
++      "license": "ISC",
++      "peerDependencies": {
++        "@types/react": "*",
++        "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@types/react": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/magic-string": {
+       "version": "1.4.5",
+       "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
+diff --git a/package.json b/package.json
+index 72a49f0..5549e86 100644
+--- a/package.json
++++ b/package.json
+@@ -20,6 +20,7 @@
+     "@supabase/ssr": "0.12.7",
+     "@supabase/supabase-js": "2.120.0",
+     "clsx": "2.1.1",
++    "lucide-react": "1.88.0",
+     "next": "16.4.6",
+     "react": "19.3.1",
+     "react-dom": "19.3.1",
+diff --git a/src/app/globals.css b/src/app/globals.css
+index f9f9987..565f057 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -1,31 +1,88 @@
+ @import "tailwindcss";
+ 
+ :root {
+-  --background: #f6f7f4;
+-  --foreground: #18231e;
++  --background: #f3f6f4;
++  --foreground: #14201b;
+   --card: #ffffff;
+   --muted: #52635b;
++  --surface: #e8efeb;
+   --primary: #185746;
++  --primary-strong: #0f3d31;
++  --primary-soft: #dcece6;
+   --primary-foreground: #ffffff;
++  --accent: #e8a33d;
++  --accent-soft: #fbf0dc;
++  --info: #1f5fa8;
++  --info-soft: #e3edf9;
++  --success: #17703f;
++  --success-soft: #e0f2e7;
++  --border: #d8e1dc;
+   --input: #aab8b0;
+   --ring: #24705b;
+   --destructive: #a1202b;
++  --destructive-soft: #fbe6e8;
+ }
+ 
+ @theme inline {
++  --font-sans: var(--font-cairo), Tahoma, Arial, sans-serif;
+   --color-background: var(--background);
+   --color-foreground: var(--foreground);
+   --color-card: var(--card);
++  --color-surface: var(--surface);
+   --color-muted-foreground: var(--muted);
+   --color-primary: var(--primary);
++  --color-primary-strong: var(--primary-strong);
++  --color-primary-soft: var(--primary-soft);
+   --color-primary-foreground: var(--primary-foreground);
++  --color-accent: var(--accent);
++  --color-accent-soft: var(--accent-soft);
++  --color-info: var(--info);
++  --color-info-soft: var(--info-soft);
++  --color-success: var(--success);
++  --color-success-soft: var(--success-soft);
++  --color-border: var(--border);
+   --color-input: var(--input);
+   --color-ring: var(--ring);
+   --color-destructive: var(--destructive);
++  --color-destructive-soft: var(--destructive-soft);
+ }
+ 
+ body {
+   background: var(--background);
+   color: var(--foreground);
+-  font-family: Tahoma, Arial, sans-serif;
++  font-family: var(--font-sans);
++  -webkit-font-smoothing: antialiased;
++}
++
++.brand-gradient {
++  background:
++    radial-gradient(circle at 15% 20%, rgb(232 163 61 / 0.22), transparent 45%),
++    radial-gradient(
++      circle at 85% 90%,
++      rgb(255 255 255 / 0.12),
++      transparent 40%
++    ),
++    linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
++}
++
++.dot-pattern {
++  background-image: radial-gradient(rgb(24 87 70 / 0.09) 1px, transparent 1px);
++  background-size: 18px 18px;
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  .rise-in {
++    animation: rise-in 0.35s ease-out both;
++  }
++}
++
++@keyframes rise-in {
++  from {
++    opacity: 0;
++    transform: translateY(6px);
++  }
++  to {
++    opacity: 1;
++    transform: none;
++  }
+ }
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index 0023d0d..f154cb9 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -1,13 +1,20 @@
+ import type { Metadata } from "next";
++import { Cairo } from "next/font/google";
+ import type { ReactNode } from "react";
+ import "./globals.css";
+ 
++const cairo = Cairo({
++  subsets: ["arabic", "latin"],
++  variable: "--font-cairo",
++  display: "swap",
++});
++
+ export const metadata: Metadata = { title: "نظام إدارة ASH" };
+ 
+ export default function RootLayout({ children }: { children: ReactNode }) {
+   return (
+-    <html lang="ar-EG" dir="rtl">
+-      <body>{children}</body>
++    <html lang="ar-EG" dir="rtl" className={cairo.variable}>
++      <body className="min-h-dvh">{children}</body>
+     </html>
+   );
+ }
+diff --git a/src/app/login/page.tsx b/src/app/login/page.tsx
+index 08d1311..d4275a4 100644
+--- a/src/app/login/page.tsx
++++ b/src/app/login/page.tsx
+@@ -1,58 +1,75 @@
++import { KeyRound, LockKeyhole, LogIn, Mail } from "lucide-react";
+ import Link from "next/link";
+-import { AuthForm } from "@/components/auth-form";
++import { AuthForm, Field } from "@/components/auth-form";
++import type { StatusTone } from "@/components/ui/status-message";
+ import { Input } from "@/components/ui/input";
+ import { signIn } from "@/modules/auth/actions";
+ 
++const messages: Record<string, { text: string; tone: StatusTone }> = {
++  invalid: {
++    text: "تعذر تسجيل الدخول. راجع بياناتك أو تواصل مع المدير.",
++    tone: "error",
++  },
++  updated: {
++    text: "تم تغيير كلمة المرور. سجل الدخول من جديد.",
++    tone: "success",
++  },
++  signout: { text: "تعذر إنهاء الجلسة. حاول مرة أخرى.", tone: "error" },
++  unavailable: {
++    text: "تسجيل الدخول غير متاح حالياً. تواصل مع المدير.",
++    tone: "info",
++  },
++};
++
+ export default async function LoginPage({
+   searchParams,
+ }: {
+   searchParams: Promise<{ status?: string }>;
+ }) {
+   const { status } = await searchParams;
+-  const message =
+-    status === "invalid"
+-      ? "تعذر تسجيل الدخول. راجع بياناتك أو تواصل مع المدير."
+-      : status === "updated"
+-        ? "تم تغيير كلمة المرور. سجل الدخول من جديد."
+-        : status === "signout"
+-          ? "تعذر إنهاء الجلسة. حاول مرة أخرى."
+-          : status === "unavailable"
+-            ? "تسجيل الدخول غير متاح حالياً. تواصل مع المدير."
+-            : undefined;
+   return (
+     <AuthForm
+       action={signIn}
++      icon={LogIn}
+       title="تسجيل دخول الموظفين"
++      description="ادخل ببريدك وكلمة المرور اللي اداهالك المدير."
+       submit="تسجيل الدخول"
+-      message={message}
++      message={
++        status && Object.hasOwn(messages, status) ? messages[status] : undefined
++      }
+       footer={
+-        <Link className="text-primary underline" href="/recover">
++        <Link
++          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
++          href="/recover"
++        >
++          <KeyRound aria-hidden className="size-4" />
+           نسيت كلمة المرور؟
+         </Link>
+       }
+     >
+-      <label className="grid gap-2">
+-        البريد الإلكتروني
++      <Field label="البريد الإلكتروني" icon={Mail}>
+         <Input
+           name="email"
+           type="email"
+           dir="ltr"
+           autoComplete="username"
++          placeholder="name@example.com"
++          className="pr-10"
+           maxLength={254}
+           required
+         />
+-      </label>
+-      <label className="grid gap-2">
+-        كلمة المرور
++      </Field>
++      <Field label="كلمة المرور" icon={LockKeyhole}>
+         <Input
+           name="password"
+           type="password"
+           dir="ltr"
+           autoComplete="current-password"
++          className="pr-10"
+           maxLength={256}
+           required
+         />
+-      </label>
++      </Field>
+     </AuthForm>
+   );
+ }
+diff --git a/src/app/not-found.tsx b/src/app/not-found.tsx
+index 4907160..e474cda 100644
+--- a/src/app/not-found.tsx
++++ b/src/app/not-found.tsx
+@@ -1,9 +1,20 @@
++import { Home, SearchX } from "lucide-react";
++import Link from "next/link";
++import { buttonClass } from "@/components/ui/button";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ 
+ export default function NotFound() {
+   return (
+-    <WorkspaceShell title="الصفحة مش موجودة">
+-      <p>اتأكد من رابط الصفحة وحاول تاني.</p>
++    <WorkspaceShell title="الصفحة مش موجودة" icon={SearchX}>
++      <div className="flex max-w-md flex-col items-start gap-4">
++        <p className="text-muted-foreground">
++          اتأكد من رابط الصفحة وحاول تاني.
++        </p>
++        <Link href="/" className={buttonClass("secondary")}>
++          <Home aria-hidden />
++          الصفحة الرئيسية
++        </Link>
++      </div>
+     </WorkspaceShell>
+   );
+ }
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 16b3b8f..0856eb6 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -1,38 +1,61 @@
+-import Link from "next/link";
++import { LogIn, MonitorSmartphone, ReceiptText, Wrench } from "lucide-react";
++import { NavTile } from "@/components/nav-tile";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ 
+ export default function HomePage() {
+   if (process.env.NODE_ENV !== "development") {
+     return (
+-      <WorkspaceShell title="نظام إدارة ASH">
+-        <Link className="text-primary underline" href="/login">
+-          تسجيل دخول الموظفين
+-        </Link>
++      <WorkspaceShell
++        title="نظام إدارة ASH"
++        description="النظام الداخلي لموظفي المحل والورشة."
++      >
++        <div className="max-w-md">
++          <NavTile
++            href="/login"
++            title="تسجيل دخول الموظفين"
++            text="ادخل بحسابك عشان توصل لمساحة العمل."
++            icon={LogIn}
++          />
++        </div>
+       </WorkspaceShell>
+     );
+   }
+ 
+   return (
+-    <WorkspaceShell title="معاينة واجهات العمل">
+-      <nav
+-        aria-label="واجهات المعاينة"
+-        className="flex max-w-lg flex-col gap-3"
+-      >
+-        <Link className="text-primary underline" href="/login">
+-          تسجيل دخول الموظفين
+-        </Link>
+-        <Link
+-          className="rounded-md border border-input bg-card px-4 py-3 font-bold text-primary focus-visible:outline-2 focus-visible:outline-ring"
+-          href="/preview/cashier"
+-        >
+-          فتح وردية
+-        </Link>
+-        <Link
+-          className="rounded-md border border-input bg-card px-4 py-3 font-bold text-primary focus-visible:outline-2 focus-visible:outline-ring"
+-          href="/preview/technician"
+-        >
+-          طلبات الصيانة
+-        </Link>
++    <WorkspaceShell
++      title="معاينة واجهات العمل"
++      description="روابط التطوير المحلي فقط."
++      icon={MonitorSmartphone}
++    >
++      <nav aria-label="واجهات المعاينة">
++        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
++          <li>
++            <NavTile
++              href="/login"
++              title="تسجيل دخول الموظفين"
++              text="شاشة الدخول واسترجاع كلمة المرور."
++              icon={LogIn}
++            />
++          </li>
++          <li>
++            <NavTile
++              href="/preview/cashier"
++              title="فتح وردية"
++              text="بداية يوم الكاشير وعدّ الدرج."
++              icon={ReceiptText}
++              tone="bg-info-soft text-info"
++            />
++          </li>
++          <li>
++            <NavTile
++              href="/preview/technician"
++              title="طلبات الصيانة"
++              text="شاشة الفني على الموبايل."
++              icon={Wrench}
++              tone="bg-accent-soft text-[#8a5a12]"
++            />
++          </li>
++        </ul>
+       </nav>
+     </WorkspaceShell>
+   );
+diff --git a/src/app/preview/cashier/page.tsx b/src/app/preview/cashier/page.tsx
+index 8c12b95..7acf3a5 100644
+--- a/src/app/preview/cashier/page.tsx
++++ b/src/app/preview/cashier/page.tsx
+@@ -1,3 +1,4 @@
++import { CalendarDays, Wallet } from "lucide-react";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ import { BUSINESS_TIME_ZONE, cairoBusinessDate } from "@/lib/business-date";
+ import { OpeningBalancePreview } from "@/modules/shifts/opening-balance-preview";
+@@ -10,21 +11,21 @@ export default function CashierPreviewPage() {
+   }).format(now);
+ 
+   return (
+-    <WorkspaceShell title="فتح وردية">
++    <WorkspaceShell title="فتح وردية" icon={Wallet}>
+       <section
+         aria-label="رصيد بداية الوردية"
+-        className="max-w-lg rounded-xl border border-primary/15 bg-card p-5 sm:p-7"
++        className="max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+       >
+-        <time
+-          dateTime={cairoBusinessDate(now)}
+-          className="mb-1 block text-sm text-muted-foreground"
+-        >
+-          {displayDate}
+-        </time>
+-        <p className="mb-5 text-muted-foreground">
+-          عدّ الفلوس الموجودة في الدرج المشترك واكتب المبلغ بالجنيه المصري.
+-        </p>
+-        <OpeningBalancePreview />
++        <div className="flex items-center gap-2 border-b border-border bg-surface/60 px-5 py-3 text-sm text-muted-foreground sm:px-7">
++          <CalendarDays aria-hidden className="size-4" />
++          <time dateTime={cairoBusinessDate(now)}>{displayDate}</time>
++        </div>
++        <div className="p-5 sm:p-7">
++          <p className="mb-5 text-muted-foreground">
++            عدّ الفلوس الموجودة في الدرج المشترك واكتب المبلغ بالجنيه المصري.
++          </p>
++          <OpeningBalancePreview />
++        </div>
+       </section>
+     </WorkspaceShell>
+   );
+diff --git a/src/app/preview/technician/page.tsx b/src/app/preview/technician/page.tsx
+index 981ce0e..8336333 100644
+--- a/src/app/preview/technician/page.tsx
++++ b/src/app/preview/technician/page.tsx
+@@ -1,10 +1,17 @@
++import { ClipboardCheck, Wrench } from "lucide-react";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ 
+ export default function TechnicianPreviewPage() {
+   return (
+-    <WorkspaceShell title="طلبات الصيانة">
+-      <div className="max-w-lg rounded-xl border border-primary/15 bg-card px-5 py-8 text-muted-foreground">
+-        <p>مفيش طلبات صيانة متسندة ليك دلوقتي</p>
++    <WorkspaceShell title="طلبات الصيانة" icon={Wrench}>
++      <div className="flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-dashed border-primary/30 bg-card px-5 py-12 text-center text-muted-foreground">
++        <span
++          aria-hidden
++          className="inline-flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary"
++        >
++          <ClipboardCheck className="size-8" />
++        </span>
++        <p className="font-semibold">مفيش طلبات صيانة متسندة ليك دلوقتي</p>
+       </div>
+     </WorkspaceShell>
+   );
+diff --git a/src/app/recover/page.tsx b/src/app/recover/page.tsx
+index a378212..8d7cc70 100644
+--- a/src/app/recover/page.tsx
++++ b/src/app/recover/page.tsx
+@@ -1,51 +1,69 @@
++import { ArrowRight, Mail, MailQuestion } from "lucide-react";
+ import Link from "next/link";
+-import { AuthForm } from "@/components/auth-form";
++import { AuthForm, Field } from "@/components/auth-form";
++import type { StatusTone } from "@/components/ui/status-message";
+ import { Input } from "@/components/ui/input";
+ import { requestRecovery } from "@/modules/auth/actions";
+ 
++const messages: Record<string, { text: string; tone: StatusTone }> = {
++  sent: {
++    text: "لو البريد مرتبط بحساب، هيوصلك رابط الاسترجاع. افتحه من نفس المتصفح.",
++    tone: "success",
++  },
++  invalid: { text: "اكتب بريد إلكتروني صحيح.", tone: "error" },
++  expired: { text: "رابط الاسترجاع غير صالح. اطلب رابط جديد.", tone: "error" },
++  browser: {
++    text: "اطلب رابط استرجاع جديد وافتحه في نفس المتصفح اللي طلبت منه الرابط.",
++    tone: "info",
++  },
++  "rate-limited": {
++    text: "تم الوصول لحد رسائل الاسترجاع. استنى شوية قبل ما تطلب رابط جديد.",
++    tone: "info",
++  },
++  unavailable: {
++    text: "استرجاع كلمة المرور غير متاح حالياً. تواصل مع المدير.",
++    tone: "info",
++  },
++};
++
+ export default async function RecoverPage({
+   searchParams,
+ }: {
+   searchParams: Promise<{ status?: string }>;
+ }) {
+   const { status } = await searchParams;
+-  const message =
+-    status === "sent"
+-      ? "لو البريد مرتبط بحساب، هيوصلك رابط الاسترجاع. افتحه من نفس المتصفح."
+-      : status === "invalid"
+-        ? "اكتب بريد إلكتروني صحيح."
+-        : status === "expired"
+-          ? "رابط الاسترجاع غير صالح. اطلب رابط جديد."
+-          : status === "browser"
+-            ? "اطلب رابط استرجاع جديد وافتحه في نفس المتصفح اللي طلبت منه الرابط."
+-            : status === "rate-limited"
+-              ? "تم الوصول لحد رسائل الاسترجاع. استنى شوية قبل ما تطلب رابط جديد."
+-              : status === "unavailable"
+-                ? "استرجاع كلمة المرور غير متاح حالياً. تواصل مع المدير."
+-                : undefined;
+   return (
+     <AuthForm
+       action={requestRecovery}
++      icon={MailQuestion}
+       title="استرجاع كلمة المرور"
++      description="هنبعتلك رابط على بريدك تغير بيه كلمة المرور."
+       submit="إرسال رابط الاسترجاع"
+-      message={message}
++      message={
++        status && Object.hasOwn(messages, status) ? messages[status] : undefined
++      }
+       footer={
+-        <Link className="text-primary underline" href="/login">
++        <Link
++          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
++          href="/login"
++        >
++          <ArrowRight aria-hidden className="size-4" />
+           العودة لتسجيل الدخول
+         </Link>
+       }
+     >
+-      <label className="grid gap-2">
+-        البريد الإلكتروني
++      <Field label="البريد الإلكتروني" icon={Mail}>
+         <Input
+           name="email"
+           type="email"
+           dir="ltr"
+           autoComplete="email"
++          placeholder="name@example.com"
++          className="pr-10"
+           maxLength={254}
+           required
+         />
+-      </label>
++      </Field>
+     </AuthForm>
+   );
+ }
+diff --git a/src/app/update-password/page.tsx b/src/app/update-password/page.tsx
+index 13d2089..fdb3756 100644
+--- a/src/app/update-password/page.tsx
++++ b/src/app/update-password/page.tsx
+@@ -1,4 +1,6 @@
+-import { AuthForm } from "@/components/auth-form";
++import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
++import Link from "next/link";
++import { AuthForm, Field } from "@/components/auth-form";
+ import { Input } from "@/components/ui/input";
+ import { requireEmployee } from "@/lib/employee-session";
+ import { updatePassword } from "@/modules/auth/actions";
+@@ -13,26 +15,44 @@ export default async function UpdatePasswordPage({
+   return (
+     <AuthForm
+       action={updatePassword}
++      icon={ShieldCheck}
+       title="تغيير كلمة المرور"
++      description="اختار كلمة مرور قوية ومتستخدمهاش في أي مكان تاني."
+       submit="حفظ كلمة المرور"
+       message={
+         status === "invalid"
+-          ? "تعذر حفظ كلمة المرور. استخدم كلمة مرور جديدة من ١٢ حرف على الأقل."
++          ? {
++              text: "تعذر حفظ كلمة المرور. استخدم كلمة مرور جديدة من ١٢ حرف على الأقل.",
++              tone: "error",
++            }
+           : undefined
+       }
++      footer={
++        <Link
++          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
++          href="/workspace"
++        >
++          <ArrowRight aria-hidden className="size-4" />
++          العودة لمساحة العمل
++        </Link>
++      }
+     >
+-      <label className="grid gap-2">
+-        كلمة المرور الجديدة
++      <Field
++        label="كلمة المرور الجديدة"
++        icon={LockKeyhole}
++        hint="١٢ حرف على الأقل."
++      >
+         <Input
+           name="password"
+           type="password"
+           dir="ltr"
+           autoComplete="new-password"
++          className="pr-10"
+           minLength={12}
+           maxLength={128}
+           required
+         />
+-      </label>
++      </Field>
+     </AuthForm>
+   );
+ }
+diff --git a/src/app/workspace/employees/page.tsx b/src/app/workspace/employees/page.tsx
+index 437469d..c0a9579 100644
+--- a/src/app/workspace/employees/page.tsx
++++ b/src/app/workspace/employees/page.tsx
+@@ -1,6 +1,25 @@
+-import Link from "next/link";
+-import { submitClass } from "@/components/auth-form";
+-import { Input } from "@/components/ui/input";
++import {
++  Ban,
++  ChevronDown,
++  CircleCheck,
++  CircleX,
++  KeyRound,
++  Mail,
++  Save,
++  ShieldCheck,
++  UserPlus,
++  UserRound,
++  UserRoundCheck,
++  UserRoundX,
++  UsersRound,
++} from "lucide-react";
++import type { ComponentType, SVGProps } from "react";
++import { Field } from "@/components/auth-form";
++import { Avatar } from "@/components/ui/avatar";
++import { Badge } from "@/components/ui/badge";
++import { buttonClass } from "@/components/ui/button";
++import { Input, Select } from "@/components/ui/input";
++import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ import {
+   requireAdministrator,
+@@ -12,7 +31,13 @@ import {
+   changeEmployeeStatus,
+   createEmployee,
+ } from "@/modules/employees/actions";
+-import { permissionLabels } from "@/modules/employees/labels";
++import {
++  permissionGroup,
++  permissionGroupLabels,
++  permissionLabels,
++  roleTones,
++} from "@/modules/employees/labels";
++import { roleIcons } from "@/modules/employees/role-icon";
+ 
+ type Employee = {
+   id: string;
+@@ -21,15 +46,30 @@ type Employee = {
+   active: boolean;
+ };
+ type Permission = { code: string; default_roles: EmployeeRole[] };
++type Override = {
++  employee_id: string;
++  permission_code: string;
++  allowed: boolean;
++};
+ 
+-const selectClass = "rounded-md border border-input bg-card px-3 py-2";
++const messages: Record<string, { text: string; tone: StatusTone }> = {
++  saved: { text: "تم الحفظ.", tone: "success" },
++  invalid: { text: "راجع البيانات وحاول مرة ثانية.", tone: "error" },
++  failed: {
++    text: "تعذر حفظ التغيير. راجع البيانات وحاول مرة ثانية.",
++    tone: "error",
++  },
++  unavailable: { text: "إنشاء الحسابات غير متاح حالياً.", tone: "info" },
++};
++
++const count = new Intl.NumberFormat("ar-EG");
+ 
+ export default async function EmployeesPage({
+   searchParams,
+ }: {
+   searchParams: Promise<{ status?: string }>;
+ }) {
+-  const { supabase } = await requireAdministrator();
++  const { supabase, employee: admin } = await requireAdministrator();
+   const [{ status }, employees, permissions, overrides] = await Promise.all([
+     searchParams,
+     supabase
+@@ -45,154 +85,330 @@ export default async function EmployeesPage({
+     supabase
+       .from("employee_permission_overrides")
+       .select("employee_id, permission_code, allowed")
+-      .returns<
+-        { employee_id: string; permission_code: string; allowed: boolean }[]
+-      >(),
++      .returns<Override[]>(),
+   ]);
+   if (employees.error || permissions.error || overrides.error) {
+     throw new Error("Unable to load employee administration");
+   }
+   const message =
+-    status === "saved"
+-      ? "تم الحفظ."
+-      : status === "invalid"
+-        ? "راجع البيانات وحاول مرة ثانية."
+-        : status === "failed"
+-          ? "تعذر حفظ التغيير. راجع البيانات وحاول مرة ثانية."
+-          : status === "unavailable"
+-            ? "إنشاء الحسابات غير متاح حالياً."
+-            : undefined;
++    status && Object.hasOwn(messages, status) ? messages[status] : undefined;
++
++  const staff = employees.data ?? [];
++  const groups = Map.groupBy(permissions.data ?? [], (permission) =>
++    permissionGroup(permission.code),
++  );
++  const stats: {
++    label: string;
++    value: number;
++    icon: ComponentType<SVGProps<SVGSVGElement>>;
++    tone: string;
++  }[] = [
++    {
++      label: "كل الموظفين",
++      value: staff.length,
++      icon: UsersRound,
++      tone: "bg-primary-soft text-primary",
++    },
++    {
++      label: "حسابات نشطة",
++      value: staff.filter((entry) => entry.active).length,
++      icon: UserRoundCheck,
++      tone: "bg-success-soft text-success",
++    },
++    {
++      label: "حسابات موقوفة",
++      value: staff.filter((entry) => !entry.active).length,
++      icon: UserRoundX,
++      tone: "bg-destructive-soft text-destructive",
++    },
++  ];
+ 
+   return (
+-    <WorkspaceShell title="إدارة الموظفين">
+-      <Link className="text-primary underline" href="/workspace">
+-        العودة لمساحة العمل
+-      </Link>
++    <WorkspaceShell
++      title="إدارة الموظفين"
++      description="أضف حسابات الكاشير والفنيين وحدد صلاحيات كل واحد."
++      icon={UsersRound}
++      user={{ name: admin.display_name, role: roleLabels[admin.role] }}
++      back={{ href: "/workspace", label: "العودة لمساحة العمل" }}
++    >
+       {message && (
+-        <p className="mt-4" role="status">
+-          {message}
+-        </p>
++        <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
++          {message.text}
++        </StatusMessage>
+       )}
+-      <form
+-        action={createEmployee}
+-        className="my-6 grid max-w-lg gap-3 rounded-lg border border-input bg-card p-4"
+-      >
+-        <h2 className="font-bold">إضافة موظف</h2>
+-        <label className="grid gap-1">
+-          اسم الموظف <Input name="name" required maxLength={120} />
+-        </label>
+-        <label className="grid gap-1">
+-          البريد الإلكتروني{" "}
+-          <Input name="email" type="email" dir="ltr" required maxLength={254} />
+-        </label>
+-        <label className="grid gap-1">
+-          كلمة المرور الأولية
+-          <Input
+-            name="password"
+-            type="password"
+-            dir="ltr"
+-            autoComplete="new-password"
+-            required
+-            minLength={12}
+-            maxLength={128}
+-          />
+-        </label>
+-        <label className="grid gap-1">
+-          الدور الوظيفي
+-          <select name="role" className={selectClass}>
+-            <option value="cashier">الكاشير</option>
+-            <option value="technician">الفني</option>
+-          </select>
+-        </label>
+-        <button className={submitClass}>إنشاء الحساب</button>
+-      </form>
+-      <ul className="grid gap-4">
+-        {employees.data?.map((employee) => (
+-          <li
+-            key={employee.id}
+-            className="grid gap-3 rounded-lg border border-input bg-card p-4"
++
++      <dl className="mb-8 grid gap-4 sm:grid-cols-3">
++        {stats.map(({ label, value, icon: Icon, tone }) => (
++          <div
++            key={label}
++            className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm"
+           >
+-            <h2 className="font-bold">{employee.display_name}</h2>
+-            <p>
+-              {roleLabels[employee.role]} · {employee.active ? "نشط" : "موقوف"}
+-            </p>
+-            {employee.role !== "admin" && (
+-              <>
+-                <form action={changeEmployeeStatus}>
+-                  <input type="hidden" name="employee" value={employee.id} />
+-                  <input
+-                    type="hidden"
+-                    name="active"
+-                    value={String(!employee.active)}
+-                  />
+-                  <button className="text-primary underline">
+-                    {employee.active ? "إيقاف الحساب" : "إعادة تفعيل الحساب"}
+-                  </button>
+-                </form>
+-                <details>
+-                  <summary className="cursor-pointer">صلاحيات الموظف</summary>
+-                  <ul className="mt-3 grid gap-2">
+-                    {permissions.data?.map((permission) => {
+-                      const label =
+-                        permissionLabels[permission.code] ?? permission.code;
+-                      const override = overrides.data?.find(
+-                        (entry) =>
+-                          entry.employee_id === employee.id &&
+-                          entry.permission_code === permission.code,
+-                      );
+-                      const inherited = permission.default_roles.includes(
+-                        employee.role,
+-                      );
+-                      return (
+-                        <li key={permission.code}>
+-                          <form
+-                            action={changeEmployeePermission}
+-                            className="flex flex-wrap items-center gap-2"
+-                          >
+-                            <input
+-                              type="hidden"
+-                              name="employee"
+-                              value={employee.id}
+-                            />
+-                            <input
+-                              type="hidden"
+-                              name="permission"
+-                              value={permission.code}
+-                            />
+-                            <label className="flex flex-wrap items-center gap-2">
+-                              {label}
+-                              <select
+-                                name="allowed"
+-                                className={selectClass}
+-                                defaultValue={
+-                                  override
+-                                    ? String(override.allowed)
+-                                    : "default"
+-                                }
+-                              >
+-                                <option value="default">
+-                                  {inherited
+-                                    ? "حسب الدور · مسموح"
+-                                    : "حسب الدور · ممنوع"}
+-                                </option>
+-                                <option value="true">سماح للموظف</option>
+-                                <option value="false">منع للموظف</option>
+-                              </select>
+-                            </label>
+-                            <button className="text-primary underline">
+-                              حفظ الصلاحية
+-                            </button>
+-                          </form>
+-                        </li>
+-                      );
+-                    })}
+-                  </ul>
+-                </details>
+-              </>
+-            )}
+-          </li>
++            <span
++              aria-hidden
++              className={`inline-flex size-12 items-center justify-center rounded-2xl ${tone}`}
++            >
++              <Icon className="size-6" />
++            </span>
++            <div>
++              <dt className="text-sm text-muted-foreground">{label}</dt>
++              <dd className="text-2xl font-extrabold">{count.format(value)}</dd>
++            </div>
++          </div>
+         ))}
+-      </ul>
++      </dl>
++
++      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
++        <form
++          action={createEmployee}
++          className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm lg:sticky lg:top-6"
++        >
++          <h2 className="flex items-center gap-2 text-lg font-bold">
++            <span
++              aria-hidden
++              className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"
++            >
++              <UserPlus className="size-5" />
++            </span>
++            إضافة موظف
++          </h2>
++          <Field label="اسم الموظف" icon={UserRound}>
++            <Input name="name" className="pr-10" required maxLength={120} />
++          </Field>
++          <Field label="البريد الإلكتروني" icon={Mail}>
++            <Input
++              name="email"
++              type="email"
++              dir="ltr"
++              className="pr-10"
++              placeholder="name@example.com"
++              required
++              maxLength={254}
++            />
++          </Field>
++          <Field
++            label="كلمة المرور الأولية"
++            icon={KeyRound}
++            hint="١٢ حرف على الأقل. الموظف يقدر يغيرها بعد أول دخول."
++          >
++            <Input
++              name="password"
++              type="password"
++              dir="ltr"
++              autoComplete="new-password"
++              className="pr-10"
++              required
++              minLength={12}
++              maxLength={128}
++            />
++          </Field>
++          <label className="grid gap-1.5">
++            <span className="text-sm font-bold">الدور الوظيفي</span>
++            <Select name="role" className="min-h-12 w-full">
++              <option value="cashier">الكاشير</option>
++              <option value="technician">الفني</option>
++            </Select>
++          </label>
++          <button className={buttonClass("primary", "min-h-12")}>
++            <UserPlus aria-hidden />
++            إنشاء الحساب
++          </button>
++        </form>
++
++        <section aria-labelledby="staff-heading">
++          <h2 id="staff-heading" className="mb-4 text-lg font-bold">
++            الموظفين ({count.format(staff.length)})
++          </h2>
++          <ul className="grid gap-4">
++            {staff.map((employee) => {
++              const RoleIcon = roleIcons[employee.role];
++              const own = (overrides.data ?? []).filter(
++                (entry) => entry.employee_id === employee.id,
++              );
++              return (
++                <li
++                  key={employee.id}
++                  className={`rounded-2xl border bg-card shadow-sm ${
++                    employee.active
++                      ? "border-border"
++                      : "border-destructive/20 bg-destructive-soft/30"
++                  }`}
++                >
++                  <div className="flex flex-wrap items-center gap-4 p-4">
++                    <Avatar
++                      name={employee.display_name}
++                      className={employee.active ? undefined : "grayscale"}
++                    />
++                    <div className="min-w-0 flex-1">
++                      <h3 className="truncate font-bold">
++                        {employee.display_name}
++                      </h3>
++                      <p className="mt-1 flex flex-wrap gap-2">
++                        <Badge tone={roleTones[employee.role]}>
++                          <RoleIcon aria-hidden />
++                          {roleLabels[employee.role]}
++                        </Badge>
++                        {employee.active ? (
++                          <Badge tone="success">
++                            <CircleCheck aria-hidden />
++                            نشط
++                          </Badge>
++                        ) : (
++                          <Badge tone="danger">
++                            <Ban aria-hidden />
++                            موقوف
++                          </Badge>
++                        )}
++                      </p>
++                    </div>
++                    {employee.role !== "admin" && (
++                      <form action={changeEmployeeStatus}>
++                        <input
++                          type="hidden"
++                          name="employee"
++                          value={employee.id}
++                        />
++                        <input
++                          type="hidden"
++                          name="active"
++                          value={String(!employee.active)}
++                        />
++                        <button
++                          className={buttonClass(
++                            employee.active ? "danger" : "secondary",
++                            "min-h-10 text-sm",
++                          )}
++                        >
++                          {employee.active ? (
++                            <UserRoundX aria-hidden />
++                          ) : (
++                            <UserRoundCheck aria-hidden />
++                          )}
++                          {employee.active
++                            ? "إيقاف الحساب"
++                            : "إعادة تفعيل الحساب"}
++                        </button>
++                      </form>
++                    )}
++                  </div>
++                  {employee.role !== "admin" && (
++                    <details className="group border-t border-border">
++                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
++                        <ShieldCheck aria-hidden className="size-5" />
++                        صلاحيات الموظف
++                        {own.length > 0 && (
++                          <Badge tone="accent">
++                            {count.format(own.length)} مخصصة
++                          </Badge>
++                        )}
++                        <ChevronDown
++                          aria-hidden
++                          className="ms-auto size-5 transition group-open:rotate-180"
++                        />
++                      </summary>
++                      <div className="grid gap-5 px-4 pb-4">
++                        {[...groups].map(([group, entries]) => (
++                          <fieldset key={group}>
++                            <legend className="mb-2 text-xs font-bold tracking-wide text-muted-foreground">
++                              {permissionGroupLabels[group] ?? group}
++                            </legend>
++                            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
++                              {entries.map((permission) => {
++                                const label =
++                                  permissionLabels[permission.code] ??
++                                  permission.code;
++                                const override = own.find(
++                                  (entry) =>
++                                    entry.permission_code === permission.code,
++                                );
++                                const inherited =
++                                  permission.default_roles.includes(
++                                    employee.role,
++                                  );
++                                const allowed = override
++                                  ? override.allowed
++                                  : inherited;
++                                return (
++                                  <li key={permission.code}>
++                                    <form
++                                      action={changeEmployeePermission}
++                                      className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2.5"
++                                    >
++                                      <input
++                                        type="hidden"
++                                        name="employee"
++                                        value={employee.id}
++                                      />
++                                      <input
++                                        type="hidden"
++                                        name="permission"
++                                        value={permission.code}
++                                      />
++                                      {allowed ? (
++                                        <CircleCheck
++                                          aria-label="مسموح"
++                                          className="size-5 shrink-0 text-success"
++                                        />
++                                      ) : (
++                                        <CircleX
++                                          aria-label="ممنوع"
++                                          className="size-5 shrink-0 text-muted-foreground"
++                                        />
++                                      )}
++                                      <label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
++                                        <span className="min-w-40 flex-1 text-sm font-semibold">
++                                          {label}
++                                        </span>
++                                        <Select
++                                          name="allowed"
++                                          className={`min-h-10 text-sm ${
++                                            override
++                                              ? "border-accent bg-accent-soft/50"
++                                              : ""
++                                          }`}
++                                          defaultValue={
++                                            override
++                                              ? String(override.allowed)
++                                              : "default"
++                                          }
++                                        >
++                                          <option value="default">
++                                            {inherited
++                                              ? "حسب الدور · مسموح"
++                                              : "حسب الدور · ممنوع"}
++                                          </option>
++                                          <option value="true">
++                                            سماح للموظف
++                                          </option>
++                                          <option value="false">
++                                            منع للموظف
++                                          </option>
++                                        </Select>
++                                      </label>
++                                      <button
++                                        className={buttonClass(
++                                          "secondary",
++                                          "min-h-10 px-3 text-sm",
++                                        )}
++                                      >
++                                        <Save aria-hidden />
++                                        حفظ الصلاحية
++                                      </button>
++                                    </form>
++                                  </li>
++                                );
++                              })}
++                            </ul>
++                          </fieldset>
++                        ))}
++                      </div>
++                    </details>
++                  )}
++                </li>
++              );
++            })}
++          </ul>
++        </section>
++      </div>
+     </WorkspaceShell>
+   );
+ }
+diff --git a/src/app/workspace/page.tsx b/src/app/workspace/page.tsx
+index 98e70fd..f5f963e 100644
+--- a/src/app/workspace/page.tsx
++++ b/src/app/workspace/page.tsx
+@@ -1,28 +1,90 @@
+-import Link from "next/link";
++import {
++  CalendarDays,
++  KeyRound,
++  LayoutDashboard,
++  UsersRound,
++} from "lucide-react";
++import type { ComponentType, SVGProps } from "react";
++import { NavTile } from "@/components/nav-tile";
++import { Badge } from "@/components/ui/badge";
+ import { WorkspaceShell } from "@/components/workspace-shell";
++import { BUSINESS_TIME_ZONE, cairoBusinessDate } from "@/lib/business-date";
+ import { requireEmployee, roleLabels } from "@/lib/employee-session";
+-import { signOut } from "@/modules/auth/actions";
++import { roleTones } from "@/modules/employees/labels";
++import { roleIcons } from "@/modules/employees/role-icon";
++
++type Tile = {
++  href: string;
++  title: string;
++  text: string;
++  icon: ComponentType<SVGProps<SVGSVGElement>>;
++  tone: string;
++};
+ 
+ export default async function WorkspacePage() {
+   const { employee } = await requireEmployee();
++  const now = new Date();
++  const today = new Intl.DateTimeFormat("ar-EG", {
++    timeZone: BUSINESS_TIME_ZONE,
++    dateStyle: "full",
++  }).format(now);
++  const RoleIcon = roleIcons[employee.role];
++
++  const tiles: Tile[] = [
++    ...(employee.role === "admin"
++      ? [
++          {
++            href: "/workspace/employees",
++            title: "إدارة الموظفين",
++            text: "إضافة الحسابات وإيقافها وضبط صلاحيات كل موظف.",
++            icon: UsersRound,
++            tone: "bg-primary-soft text-primary",
++          },
++        ]
++      : []),
++    {
++      href: "/update-password",
++      title: "تغيير كلمة المرور",
++      text: "حدّث كلمة المرور بتاعتك في أي وقت.",
++      icon: KeyRound,
++      tone: "bg-accent-soft text-[#8a5a12]",
++    },
++  ];
++
+   return (
+-    <WorkspaceShell title={`أهلاً، ${employee.display_name}`}>
+-      <div className="flex flex-col items-start gap-4">
+-        <p>
++    <WorkspaceShell
++      title={`أهلاً، ${employee.display_name}`}
++      description="دي مساحة العمل بتاعتك."
++      icon={LayoutDashboard}
++      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
++    >
++      <section
++        aria-label="بيانات الجلسة"
++        className="mb-8 flex flex-wrap items-center gap-3"
++      >
++        <Badge tone={roleTones[employee.role]} className="px-3 py-1 text-sm">
++          <RoleIcon aria-hidden />
+           الدور الوظيفي <strong>{roleLabels[employee.role]}</strong>
+-        </p>
+-        {employee.role === "admin" && (
+-          <Link className="text-primary underline" href="/workspace/employees">
+-            إدارة الموظفين
+-          </Link>
+-        )}
+-        <Link className="text-primary underline" href="/update-password">
+-          تغيير كلمة المرور
+-        </Link>
+-        <form action={signOut}>
+-          <button className="text-primary underline">تسجيل الخروج</button>
+-        </form>
+-      </div>
++        </Badge>
++        <Badge className="px-3 py-1 text-sm">
++          <CalendarDays aria-hidden />
++          <time dateTime={cairoBusinessDate(now)}>{today}</time>
++        </Badge>
++      </section>
++      <h2 className="mb-4 text-lg font-bold">الاختصارات</h2>
++      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
++        {tiles.map(({ href, title, text, icon: Icon, tone }) => (
++          <li key={href}>
++            <NavTile
++              href={href}
++              title={title}
++              text={text}
++              icon={Icon}
++              tone={tone}
++            />
++          </li>
++        ))}
++      </ul>
+     </WorkspaceShell>
+   );
+ }
+diff --git a/src/components/auth-form.tsx b/src/components/auth-form.tsx
+index 9e33586..aa1b42a 100644
+--- a/src/components/auth-form.tsx
++++ b/src/components/auth-form.tsx
+@@ -1,12 +1,28 @@
+-import type { ReactNode } from "react";
+-import { WorkspaceShell } from "@/components/workspace-shell";
++import {
++  ClipboardList,
++  PackageSearch,
++  ShieldCheck,
++  Wrench,
++} from "lucide-react";
++import type { ComponentType, ReactNode, SVGProps } from "react";
++import { BrandMark } from "@/components/brand-mark";
++import { buttonClass } from "@/components/ui/button";
++import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
+ 
+-export const submitClass =
+-  "rounded-md bg-primary px-4 py-2 font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring";
++export const submitClass = buttonClass("primary");
++
++const highlights = [
++  { icon: PackageSearch, text: "مخزون قطع الغيار في مكان واحد" },
++  { icon: Wrench, text: "متابعة طلبات الصيانة في الورشة وعند العميل" },
++  { icon: ClipboardList, text: "ورديات وفواتير الكاشير بوضوح" },
++  { icon: ShieldCheck, text: "كل موظف بصلاحياته بس" },
++];
+ 
+ export function AuthForm({
+   action,
+   title,
++  description,
++  icon: Icon,
+   submit,
+   message,
+   children,
+@@ -14,22 +30,110 @@ export function AuthForm({
+ }: {
+   action: (form: FormData) => Promise<void>;
+   title: string;
++  description?: string;
++  icon: ComponentType<SVGProps<SVGSVGElement>>;
+   submit: string;
+-  message?: string;
++  message?: { text: string; tone: StatusTone };
+   children: ReactNode;
+   footer?: ReactNode;
+ }) {
+   return (
+-    <WorkspaceShell title={title}>
+-      <form
+-        action={action}
+-        className="flex max-w-md flex-col gap-4 rounded-lg border border-input bg-card p-5"
+-      >
+-        {message && <p role="status">{message}</p>}
+-        {children}
+-        <button className={submitClass}>{submit}</button>
+-        {footer}
+-      </form>
+-    </WorkspaceShell>
++    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
++      <aside className="brand-gradient relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col lg:justify-between">
++        <BrandMark inverted />
++        <div className="max-w-md">
++          <p className="text-3xl leading-snug font-extrabold">
++            شغل المحل والورشة كله في نظام واحد
++          </p>
++          <ul className="mt-8 grid gap-4">
++            {highlights.map(({ icon: ItemIcon, text }) => (
++              <li key={text} className="flex items-center gap-3">
++                <span
++                  aria-hidden
++                  className="inline-flex size-10 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/20"
++                >
++                  <ItemIcon className="size-5" />
++                </span>
++                <span className="text-white/90">{text}</span>
++              </li>
++            ))}
++          </ul>
++        </div>
++        <p className="text-sm text-white/60">للموظفين فقط</p>
++        <span
++          aria-hidden
++          className="pointer-events-none absolute -bottom-24 -start-24 size-72 rounded-full bg-accent/25 blur-3xl"
++        />
++      </aside>
++      <main className="dot-pattern flex items-center justify-center px-5 py-10 sm:px-8">
++        <div className="rise-in w-full max-w-md">
++          <BrandMark className="mb-8 lg:hidden" />
++          <form
++            action={action}
++            className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-xl shadow-primary/5 sm:p-8"
++          >
++            <div className="flex items-start gap-4">
++              <span
++                aria-hidden
++                className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary"
++              >
++                <Icon className="size-6" />
++              </span>
++              <div>
++                <h1 className="text-2xl font-extrabold">{title}</h1>
++                {description && (
++                  <p className="mt-1 text-sm text-muted-foreground">
++                    {description}
++                  </p>
++                )}
++              </div>
++            </div>
++            {message && (
++              <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
++            )}
++            {children}
++            <button className={buttonClass("primary", "min-h-12 w-full")}>
++              {submit}
++            </button>
++            {footer && (
++              <div className="border-t border-border pt-4 text-center text-sm">
++                {footer}
++              </div>
++            )}
++          </form>
++        </div>
++      </main>
++    </div>
++  );
++}
++
++/** Pair with an Input that has `pr-10` when an icon is given (the app is RTL, inputs may be LTR). */
++export function Field({
++  label,
++  icon: Icon,
++  hint,
++  children,
++}: {
++  label: string;
++  icon?: ComponentType<SVGProps<SVGSVGElement>>;
++  hint?: string;
++  children: ReactNode;
++}) {
++  return (
++    <div className="grid gap-1.5">
++      <label className="grid gap-1.5">
++        <span className="text-sm font-bold">{label}</span>
++        <span className="relative block">
++          {Icon && (
++            <Icon
++              aria-hidden
++              className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted-foreground"
++            />
++          )}
++          {children}
++        </span>
++      </label>
++      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
++    </div>
+   );
+ }
+diff --git a/src/components/brand-mark.tsx b/src/components/brand-mark.tsx
+new file mode 100644
+index 0000000..53afb23
+--- /dev/null
++++ b/src/components/brand-mark.tsx
+@@ -0,0 +1,44 @@
++import { Snowflake } from "lucide-react";
++import { cn } from "@/lib/utils";
++
++export function BrandMark({
++  inverted = false,
++  className,
++}: {
++  inverted?: boolean;
++  className?: string;
++}) {
++  return (
++    <span className={cn("inline-flex items-center gap-2.5", className)}>
++      <span
++        aria-hidden
++        className={cn(
++          "inline-flex size-10 items-center justify-center rounded-xl shadow-sm",
++          inverted
++            ? "bg-white/15 text-white ring-1 ring-white/25"
++            : "brand-gradient text-white",
++        )}
++      >
++        <Snowflake className="size-5" />
++      </span>
++      <span className="flex flex-col leading-tight">
++        <bdi
++          className={cn(
++            "text-xl font-extrabold tracking-wider",
++            inverted ? "text-white" : "text-primary",
++          )}
++        >
++          ASH
++        </bdi>
++        <span
++          className={cn(
++            "text-xs",
++            inverted ? "text-white/75" : "text-muted-foreground",
++          )}
++        >
++          قطع غيار وصيانة
++        </span>
++      </span>
++    </span>
++  );
++}
+diff --git a/src/components/nav-tile.tsx b/src/components/nav-tile.tsx
+new file mode 100644
+index 0000000..38b10f0
+--- /dev/null
++++ b/src/components/nav-tile.tsx
+@@ -0,0 +1,43 @@
++import { ChevronLeft } from "lucide-react";
++import Link from "next/link";
++import type { ComponentType, SVGProps } from "react";
++
++export function NavTile({
++  href,
++  title,
++  text,
++  icon: Icon,
++  tone = "bg-primary-soft text-primary",
++}: {
++  href: string;
++  title: string;
++  text?: string;
++  icon: ComponentType<SVGProps<SVGSVGElement>>;
++  tone?: string;
++}) {
++  return (
++    <Link
++      href={href}
++      className="group flex h-full items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
++    >
++      <span
++        aria-hidden
++        className={`inline-flex size-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}
++      >
++        <Icon className="size-6" />
++      </span>
++      <span className="flex-1">
++        <span className="block font-bold">{title}</span>
++        {text && (
++          <span className="mt-1 block text-sm text-muted-foreground">
++            {text}
++          </span>
++        )}
++      </span>
++      <ChevronLeft
++        aria-hidden
++        className="mt-1 size-5 text-muted-foreground transition group-hover:-translate-x-1 group-hover:text-primary"
++      />
++    </Link>
++  );
++}
+diff --git a/src/components/ui/avatar.tsx b/src/components/ui/avatar.tsx
+new file mode 100644
+index 0000000..12e4819
+--- /dev/null
++++ b/src/components/ui/avatar.tsx
+@@ -0,0 +1,42 @@
++import { cn } from "@/lib/utils";
++
++const palettes = [
++  "bg-primary-soft text-primary",
++  "bg-accent-soft text-[#8a5a12]",
++  "bg-info-soft text-info",
++  "bg-success-soft text-success",
++];
++
++export function initials(name: string) {
++  const parts = name.trim().split(/\s+/).filter(Boolean);
++  return parts
++    .slice(0, 2)
++    .map((part) => Array.from(part)[0])
++    .join(" ");
++}
++
++export function Avatar({
++  name,
++  className,
++}: {
++  name: string;
++  className?: string;
++}) {
++  const palette =
++    palettes[
++      Array.from(name).reduce((sum, char) => sum + char.codePointAt(0)!, 0) %
++        palettes.length
++    ];
++  return (
++    <span
++      aria-hidden
++      className={cn(
++        "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold",
++        palette,
++        className,
++      )}
++    >
++      {initials(name)}
++    </span>
++  );
++}
+diff --git a/src/components/ui/badge.tsx b/src/components/ui/badge.tsx
+new file mode 100644
+index 0000000..4009656
+--- /dev/null
++++ b/src/components/ui/badge.tsx
+@@ -0,0 +1,35 @@
++import type { ReactNode } from "react";
++import { cn } from "@/lib/utils";
++
++const tones = {
++  primary: "bg-primary-soft text-primary",
++  accent: "bg-accent-soft text-[#8a5a12]",
++  info: "bg-info-soft text-info",
++  success: "bg-success-soft text-success",
++  danger: "bg-destructive-soft text-destructive",
++  neutral: "bg-surface text-muted-foreground",
++} as const;
++
++export type BadgeTone = keyof typeof tones;
++
++export function Badge({
++  tone = "neutral",
++  children,
++  className,
++}: {
++  tone?: BadgeTone;
++  children: ReactNode;
++  className?: string;
++}) {
++  return (
++    <span
++      className={cn(
++        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold [&_svg]:size-3.5",
++        tones[tone],
++        className,
++      )}
++    >
++      {children}
++    </span>
++  );
++}
+diff --git a/src/components/ui/button.ts b/src/components/ui/button.ts
+new file mode 100644
+index 0000000..a23f2b7
+--- /dev/null
++++ b/src/components/ui/button.ts
+@@ -0,0 +1,21 @@
++import { cn } from "@/lib/utils";
++
++const base =
++  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
++
++const variants = {
++  primary:
++    "bg-primary text-primary-foreground shadow-sm hover:bg-primary-strong",
++  secondary:
++    "border border-border bg-card text-primary hover:border-primary/40 hover:bg-primary-soft",
++  ghost: "text-primary hover:bg-primary-soft",
++  danger:
++    "border border-destructive/25 bg-card text-destructive hover:bg-destructive-soft",
++} as const;
++
++export function buttonClass(
++  variant: keyof typeof variants = "primary",
++  className?: string,
++) {
++  return cn(base, variants[variant], className);
++}
+diff --git a/src/components/ui/input.tsx b/src/components/ui/input.tsx
+index 0c33e38..41598d6 100644
+--- a/src/components/ui/input.tsx
++++ b/src/components/ui/input.tsx
+@@ -6,7 +6,19 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
+     <input
+       data-slot="input"
+       className={cn(
+-        "min-h-12 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive",
++        "min-h-12 w-full rounded-lg border border-input bg-background px-3 text-base shadow-xs transition-colors outline-none placeholder:text-muted-foreground/70 hover:border-primary/50 focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
++        className,
++      )}
++      {...props}
++    />
++  );
++}
++
++export function Select({ className, ...props }: ComponentProps<"select">) {
++  return (
++    <select
++      className={cn(
++        "min-h-11 rounded-lg border border-input bg-card px-3 text-base transition-colors outline-none hover:border-primary/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25",
+         className,
+       )}
+       {...props}
+diff --git a/src/components/ui/status-message.tsx b/src/components/ui/status-message.tsx
+new file mode 100644
+index 0000000..3c6ca42
+--- /dev/null
++++ b/src/components/ui/status-message.tsx
+@@ -0,0 +1,36 @@
++import { CircleAlert, CircleCheck, Info } from "lucide-react";
++import { cn } from "@/lib/utils";
++
++export type StatusTone = "success" | "error" | "info";
++
++const styles: Record<StatusTone, string> = {
++  success: "border-success/25 bg-success-soft text-success",
++  error: "border-destructive/25 bg-destructive-soft text-destructive",
++  info: "border-info/25 bg-info-soft text-info",
++};
++
++const icons = { success: CircleCheck, error: CircleAlert, info: Info };
++
++export function StatusMessage({
++  tone,
++  children,
++  className,
++}: {
++  tone: StatusTone;
++  children: string;
++  className?: string;
++}) {
++  const Icon = icons[tone];
++  return (
++    <div
++      className={cn(
++        "flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm font-semibold",
++        styles[tone],
++        className,
++      )}
++    >
++      <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
++      <p role="status">{children}</p>
++    </div>
++  );
++}
+diff --git a/src/components/workspace-shell.tsx b/src/components/workspace-shell.tsx
+index f0e617d..5644676 100644
+--- a/src/components/workspace-shell.tsx
++++ b/src/components/workspace-shell.tsx
+@@ -1,25 +1,89 @@
+-import type { ReactNode } from "react";
++import { ArrowRight, LogOut } from "lucide-react";
++import Link from "next/link";
++import type { ComponentType, ReactNode, SVGProps } from "react";
++import { BrandMark } from "@/components/brand-mark";
++import { Avatar } from "@/components/ui/avatar";
++import { buttonClass } from "@/components/ui/button";
++import { signOut } from "@/modules/auth/actions";
++
++type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+ 
+ export function WorkspaceShell({
+   title,
++  description,
++  icon: TitleIcon,
++  user,
++  back,
++  actions,
+   children,
+ }: {
+   title: string;
++  description?: ReactNode;
++  icon?: Icon;
++  user?: { name: string; role: string };
++  back?: { href: string; label: string };
++  actions?: ReactNode;
+   children: ReactNode;
+ }) {
+   return (
+-    <>
+-      <header className="border-b border-primary/15 bg-card">
+-        <div className="mx-auto flex max-w-5xl items-center px-5 py-5 sm:px-8">
+-          <bdi className="text-xl font-bold tracking-wide text-primary">
+-            ASH
+-          </bdi>
++    <div className="flex min-h-dvh flex-col">
++      <header className="brand-gradient text-white shadow-md">
++        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
++          <BrandMark inverted />
++          {user && (
++            <div className="flex items-center gap-3">
++              <div className="hidden text-end sm:block">
++                <p className="text-sm font-bold">{user.name}</p>
++                <p className="text-xs text-white/75">{user.role}</p>
++              </div>
++              <Avatar name={user.name} className="size-9 text-sm" />
++              <form action={signOut}>
++                <button
++                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-sm font-bold ring-1 ring-white/20 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
++                  title="تسجيل الخروج"
++                >
++                  <LogOut aria-hidden className="size-4" />
++                  <span className="hidden sm:inline">تسجيل الخروج</span>
++                  <span className="sr-only sm:hidden">تسجيل الخروج</span>
++                </button>
++              </form>
++            </div>
++          )}
+         </div>
+       </header>
+-      <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+-        <h1 className="mb-6 text-2xl font-bold sm:text-3xl">{title}</h1>
+-        {children}
++      <main className="dot-pattern flex-1">
++        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
++          {back && (
++            <Link
++              href={back.href}
++              className={buttonClass("ghost", "mb-4 -ms-3 min-h-9 text-sm")}
++            >
++              <ArrowRight aria-hidden />
++              {back.label}
++            </Link>
++          )}
++          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
++            <div className="flex items-center gap-4">
++              {TitleIcon && (
++                <span
++                  aria-hidden
++                  className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary"
++                >
++                  <TitleIcon className="size-6" />
++                </span>
++              )}
++              <div>
++                <h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>
++                {description && (
++                  <p className="mt-1 text-muted-foreground">{description}</p>
++                )}
++              </div>
++            </div>
++            {actions}
++          </div>
++          <div className="rise-in">{children}</div>
++        </div>
+       </main>
+-    </>
++    </div>
+   );
+ }
+diff --git a/src/modules/employees/labels.ts b/src/modules/employees/labels.ts
+index afac47f..041af60 100644
+--- a/src/modules/employees/labels.ts
++++ b/src/modules/employees/labels.ts
+@@ -27,3 +27,26 @@ export const permissionLabels: Record<string, string> = {
+   "commissions.manage": "إدارة العمولات",
+   "audit.read": "عرض سجل الصلاحيات",
+ };
++
++export const permissionGroupLabels: Record<string, string> = {
++  sales: "المبيعات",
++  shifts: "الورديات",
++  customers: "العملاء",
++  repairs: "الصيانة",
++  inventory: "المخزون",
++  purchasing: "المشتريات",
++  finance: "الحسابات",
++  reports: "التقارير",
++  commissions: "العمولات",
++  audit: "المراجعة",
++};
++
++export function permissionGroup(code: string) {
++  return code.split(".")[0] ?? code;
++}
++
++export const roleTones = {
++  admin: "accent",
++  cashier: "info",
++  technician: "primary",
++} as const;
+diff --git a/src/modules/employees/role-icon.tsx b/src/modules/employees/role-icon.tsx
+new file mode 100644
+index 0000000..8798fcb
+--- /dev/null
++++ b/src/modules/employees/role-icon.tsx
+@@ -0,0 +1,8 @@
++import { Crown, ReceiptText, Wrench } from "lucide-react";
++import type { EmployeeRole } from "@/lib/employee-session";
++
++export const roleIcons = {
++  admin: Crown,
++  cashier: ReceiptText,
++  technician: Wrench,
++} satisfies Record<EmployeeRole, unknown>;
+diff --git a/src/modules/shifts/opening-balance-preview.tsx b/src/modules/shifts/opening-balance-preview.tsx
+index 08d32fb..63a95b4 100644
+--- a/src/modules/shifts/opening-balance-preview.tsx
++++ b/src/modules/shifts/opening-balance-preview.tsx
+@@ -1,7 +1,9 @@
+ "use client";
+ 
+ import { useRef, useState, type FormEvent } from "react";
++import { buttonClass } from "@/components/ui/button";
+ import { Input } from "@/components/ui/input";
++import { StatusMessage } from "@/components/ui/status-message";
+ import { validateOpeningBalance } from "./opening-balance";
+ 
+ export function OpeningBalancePreview() {
+@@ -35,7 +37,8 @@ export function OpeningBalancePreview() {
+             setError(null);
+             setValid(false);
+           }}
+-          className="text-right"
++          placeholder="٠"
++          className="text-right text-lg font-bold"
+         />
+         {error && (
+           <p
+@@ -47,16 +50,11 @@ export function OpeningBalancePreview() {
+           </p>
+         )}
+       </div>
+-      <button
+-        className="min-h-12 rounded-md bg-primary px-5 font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+-        type="submit"
+-      >
++      <button className={buttonClass("primary", "min-h-12 px-5")} type="submit">
+         تحقق من الرصيد
+       </button>
+       {valid && (
+-        <p role="status" className="text-sm text-primary">
+-          المبلغ صحيح. دي معاينة.
+-        </p>
++        <StatusMessage tone="success">المبلغ صحيح. دي معاينة.</StatusMessage>
+       )}
+     </form>
+   );
+-- 
+2.43.0
+
+
+From 4bae7ab35702b6d84e8c316cfab40e821d4b7698 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 17:56:20 +0000
+Subject: [PATCH 2/2] Add faster permission editing and safer account controls
+ to the UI
+
+Per-permission segmented toggles that save only on change, two-step
+deactivation, password visibility and generator (capped at Supabase's
+72-byte limit for new accounts), pending states on submit buttons, an
+employee's own effective permissions on the workspace, and an Arabic
+error page. No server action, route or database change.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qudx4kBraeXDLKNdzUYbYu
+---
+ src/app/error.tsx                        |  31 ++++++
+ src/app/login/page.tsx                   |   7 +-
+ src/app/update-password/page.tsx         |   7 +-
+ src/app/workspace/employees/page.tsx     | 136 ++++++-----------------
+ src/app/workspace/page.tsx               |  91 ++++++++++++++-
+ src/components/auth-form.tsx             |  48 +++++---
+ src/components/password-input.tsx        |  63 +++++++++++
+ src/components/submit-button.tsx         |  36 ++++++
+ src/components/ui/button.ts              |   5 +-
+ src/modules/employees/permission-row.tsx | 114 +++++++++++++++++++
+ src/modules/employees/status-toggle.tsx  |  72 ++++++++++++
+ 11 files changed, 479 insertions(+), 131 deletions(-)
+ create mode 100644 src/app/error.tsx
+ create mode 100644 src/components/password-input.tsx
+ create mode 100644 src/components/submit-button.tsx
+ create mode 100644 src/modules/employees/permission-row.tsx
+ create mode 100644 src/modules/employees/status-toggle.tsx
+
+diff --git a/src/app/error.tsx b/src/app/error.tsx
+new file mode 100644
+index 0000000..38ddf80
+--- /dev/null
++++ b/src/app/error.tsx
+@@ -0,0 +1,31 @@
++"use client";
++
++import { RotateCcw, TriangleAlert } from "lucide-react";
++import Link from "next/link";
++import { buttonClass } from "@/components/ui/button";
++
++export default function ErrorPage({ reset }: { reset: () => void }) {
++  return (
++    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
++      <span
++        aria-hidden
++        className="flex size-14 items-center justify-center rounded-2xl bg-destructive-soft text-destructive"
++      >
++        <TriangleAlert className="size-7" />
++      </span>
++      <h1 className="text-2xl font-extrabold">حصلت مشكلة</h1>
++      <p className="text-muted-foreground">
++        مقدرناش نفتح الصفحة دلوقتي. حاول تاني، ولو المشكلة فضلت تواصل مع المدير.
++      </p>
++      <div className="flex gap-2">
++        <button className={buttonClass("primary")} onClick={reset}>
++          <RotateCcw aria-hidden />
++          حاول تاني
++        </button>
++        <Link className={buttonClass("secondary")} href="/workspace">
++          مساحة العمل
++        </Link>
++      </div>
++    </main>
++  );
++}
+diff --git a/src/app/login/page.tsx b/src/app/login/page.tsx
+index d4275a4..340e640 100644
+--- a/src/app/login/page.tsx
++++ b/src/app/login/page.tsx
+@@ -1,5 +1,6 @@
+ import { KeyRound, LockKeyhole, LogIn, Mail } from "lucide-react";
+ import Link from "next/link";
++import { PasswordInput } from "@/components/password-input";
+ import { AuthForm, Field } from "@/components/auth-form";
+ import type { StatusTone } from "@/components/ui/status-message";
+ import { Input } from "@/components/ui/input";
+@@ -59,10 +60,10 @@ export default async function LoginPage({
+           required
+         />
+       </Field>
+-      <Field label="كلمة المرور" icon={LockKeyhole}>
+-        <Input
++      <Field id="password" label="كلمة المرور" icon={LockKeyhole}>
++        <PasswordInput
++          id="password"
+           name="password"
+-          type="password"
+           dir="ltr"
+           autoComplete="current-password"
+           className="pr-10"
+diff --git a/src/app/update-password/page.tsx b/src/app/update-password/page.tsx
+index fdb3756..fac9a6f 100644
+--- a/src/app/update-password/page.tsx
++++ b/src/app/update-password/page.tsx
+@@ -1,7 +1,7 @@
+ import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+ import Link from "next/link";
++import { PasswordInput } from "@/components/password-input";
+ import { AuthForm, Field } from "@/components/auth-form";
+-import { Input } from "@/components/ui/input";
+ import { requireEmployee } from "@/lib/employee-session";
+ import { updatePassword } from "@/modules/auth/actions";
+ 
+@@ -38,13 +38,14 @@ export default async function UpdatePasswordPage({
+       }
+     >
+       <Field
++        id="password"
+         label="كلمة المرور الجديدة"
+         icon={LockKeyhole}
+         hint="١٢ حرف على الأقل."
+       >
+-        <Input
++        <PasswordInput
++          id="password"
+           name="password"
+-          type="password"
+           dir="ltr"
+           autoComplete="new-password"
+           className="pr-10"
+diff --git a/src/app/workspace/employees/page.tsx b/src/app/workspace/employees/page.tsx
+index c0a9579..0661d67 100644
+--- a/src/app/workspace/employees/page.tsx
++++ b/src/app/workspace/employees/page.tsx
+@@ -2,10 +2,8 @@ import {
+   Ban,
+   ChevronDown,
+   CircleCheck,
+-  CircleX,
+   KeyRound,
+   Mail,
+-  Save,
+   ShieldCheck,
+   UserPlus,
+   UserRound,
+@@ -15,9 +13,10 @@ import {
+ } from "lucide-react";
+ import type { ComponentType, SVGProps } from "react";
+ import { Field } from "@/components/auth-form";
++import { PasswordInput } from "@/components/password-input";
++import { SubmitButton } from "@/components/submit-button";
+ import { Avatar } from "@/components/ui/avatar";
+ import { Badge } from "@/components/ui/badge";
+-import { buttonClass } from "@/components/ui/button";
+ import { Input, Select } from "@/components/ui/input";
+ import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+@@ -37,7 +36,9 @@ import {
+   permissionLabels,
+   roleTones,
+ } from "@/modules/employees/labels";
++import { PermissionRow } from "@/modules/employees/permission-row";
+ import { roleIcons } from "@/modules/employees/role-icon";
++import { StatusToggle } from "@/modules/employees/status-toggle";
+ 
+ type Employee = {
+   id: string;
+@@ -186,19 +187,21 @@ export default async function EmployeesPage({
+             />
+           </Field>
+           <Field
++            id="new-password"
+             label="كلمة المرور الأولية"
+             icon={KeyRound}
+             hint="١٢ حرف على الأقل. الموظف يقدر يغيرها بعد أول دخول."
+           >
+-            <Input
++            <PasswordInput
++              id="new-password"
+               name="password"
+-              type="password"
+               dir="ltr"
+               autoComplete="new-password"
+               className="pr-10"
+               required
+               minLength={12}
+-              maxLength={128}
++              maxLength={72}
++              allowGenerate
+             />
+           </Field>
+           <label className="grid gap-1.5">
+@@ -208,10 +211,10 @@ export default async function EmployeesPage({
+               <option value="technician">الفني</option>
+             </Select>
+           </label>
+-          <button className={buttonClass("primary", "min-h-12")}>
++          <SubmitButton className="min-h-12" pendingText="جاري الإنشاء…">
+             <UserPlus aria-hidden />
+             إنشاء الحساب
+-          </button>
++          </SubmitButton>
+         </form>
+ 
+         <section aria-labelledby="staff-heading">
+@@ -261,33 +264,12 @@ export default async function EmployeesPage({
+                       </p>
+                     </div>
+                     {employee.role !== "admin" && (
+-                      <form action={changeEmployeeStatus}>
+-                        <input
+-                          type="hidden"
+-                          name="employee"
+-                          value={employee.id}
+-                        />
+-                        <input
+-                          type="hidden"
+-                          name="active"
+-                          value={String(!employee.active)}
+-                        />
+-                        <button
+-                          className={buttonClass(
+-                            employee.active ? "danger" : "secondary",
+-                            "min-h-10 text-sm",
+-                          )}
+-                        >
+-                          {employee.active ? (
+-                            <UserRoundX aria-hidden />
+-                          ) : (
+-                            <UserRoundCheck aria-hidden />
+-                          )}
+-                          {employee.active
+-                            ? "إيقاف الحساب"
+-                            : "إعادة تفعيل الحساب"}
+-                        </button>
+-                      </form>
++                      <StatusToggle
++                        action={changeEmployeeStatus}
++                        employeeId={employee.id}
++                        name={employee.display_name}
++                        active={employee.active}
++                      />
+                     )}
+                   </div>
+                   {employee.role !== "admin" && (
+@@ -320,80 +302,24 @@ export default async function EmployeesPage({
+                                   (entry) =>
+                                     entry.permission_code === permission.code,
+                                 );
+-                                const inherited =
+-                                  permission.default_roles.includes(
+-                                    employee.role,
+-                                  );
+-                                const allowed = override
+-                                  ? override.allowed
+-                                  : inherited;
+                                 return (
+                                   <li key={permission.code}>
+-                                    <form
++                                    <PermissionRow
+                                       action={changeEmployeePermission}
+-                                      className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2.5"
+-                                    >
+-                                      <input
+-                                        type="hidden"
+-                                        name="employee"
+-                                        value={employee.id}
+-                                      />
+-                                      <input
+-                                        type="hidden"
+-                                        name="permission"
+-                                        value={permission.code}
+-                                      />
+-                                      {allowed ? (
+-                                        <CircleCheck
+-                                          aria-label="مسموح"
+-                                          className="size-5 shrink-0 text-success"
+-                                        />
+-                                      ) : (
+-                                        <CircleX
+-                                          aria-label="ممنوع"
+-                                          className="size-5 shrink-0 text-muted-foreground"
+-                                        />
++                                      employeeId={employee.id}
++                                      code={permission.code}
++                                      label={label}
++                                      inherited={permission.default_roles.includes(
++                                        employee.role,
+                                       )}
+-                                      <label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+-                                        <span className="min-w-40 flex-1 text-sm font-semibold">
+-                                          {label}
+-                                        </span>
+-                                        <Select
+-                                          name="allowed"
+-                                          className={`min-h-10 text-sm ${
+-                                            override
+-                                              ? "border-accent bg-accent-soft/50"
+-                                              : ""
+-                                          }`}
+-                                          defaultValue={
+-                                            override
+-                                              ? String(override.allowed)
+-                                              : "default"
+-                                          }
+-                                        >
+-                                          <option value="default">
+-                                            {inherited
+-                                              ? "حسب الدور · مسموح"
+-                                              : "حسب الدور · ممنوع"}
+-                                          </option>
+-                                          <option value="true">
+-                                            سماح للموظف
+-                                          </option>
+-                                          <option value="false">
+-                                            منع للموظف
+-                                          </option>
+-                                        </Select>
+-                                      </label>
+-                                      <button
+-                                        className={buttonClass(
+-                                          "secondary",
+-                                          "min-h-10 px-3 text-sm",
+-                                        )}
+-                                      >
+-                                        <Save aria-hidden />
+-                                        حفظ الصلاحية
+-                                      </button>
+-                                    </form>
++                                      initial={
++                                        override
++                                          ? override.allowed
++                                            ? "true"
++                                            : "false"
++                                          : "default"
++                                      }
++                                    />
+                                   </li>
+                                 );
+                               })}
+diff --git a/src/app/workspace/page.tsx b/src/app/workspace/page.tsx
+index f5f963e..60f3f28 100644
+--- a/src/app/workspace/page.tsx
++++ b/src/app/workspace/page.tsx
+@@ -1,7 +1,9 @@
+ import {
+   CalendarDays,
++  CircleCheck,
+   KeyRound,
+   LayoutDashboard,
++  ShieldCheck,
+   UsersRound,
+ } from "lucide-react";
+ import type { ComponentType, SVGProps } from "react";
+@@ -9,10 +11,21 @@ import { NavTile } from "@/components/nav-tile";
+ import { Badge } from "@/components/ui/badge";
+ import { WorkspaceShell } from "@/components/workspace-shell";
+ import { BUSINESS_TIME_ZONE, cairoBusinessDate } from "@/lib/business-date";
+-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+-import { roleTones } from "@/modules/employees/labels";
++import {
++  requireEmployee,
++  roleLabels,
++  type EmployeeRole,
++} from "@/lib/employee-session";
++import {
++  permissionGroup,
++  permissionGroupLabels,
++  permissionLabels,
++  roleTones,
++} from "@/modules/employees/labels";
+ import { roleIcons } from "@/modules/employees/role-icon";
+ 
++const count = new Intl.NumberFormat("ar-EG");
++
+ type Tile = {
+   href: string;
+   title: string;
+@@ -22,7 +35,30 @@ type Tile = {
+ };
+ 
+ export default async function WorkspacePage() {
+-  const { employee } = await requireEmployee();
++  const { supabase, employee } = await requireEmployee();
++  const [permissions, overrides] = await Promise.all([
++    supabase
++      .from("permissions")
++      .select("code, default_roles")
++      .order("code")
++      .returns<{ code: string; default_roles: EmployeeRole[] }[]>(),
++    supabase
++      .from("employee_permission_overrides")
++      .select("permission_code, allowed")
++      .eq("employee_id", employee.id)
++      .returns<{ permission_code: string; allowed: boolean }[]>(),
++  ]);
++  const granted = (permissions.data ?? []).filter((permission) => {
++    const override = overrides.data?.find(
++      (entry) => entry.permission_code === permission.code,
++    );
++    return override
++      ? override.allowed
++      : permission.default_roles.includes(employee.role);
++  });
++  const grantedGroups = Map.groupBy(granted, (permission) =>
++    permissionGroup(permission.code),
++  );
+   const now = new Date();
+   const today = new Intl.DateTimeFormat("ar-EG", {
+     timeZone: BUSINESS_TIME_ZONE,
+@@ -85,6 +121,55 @@ export default async function WorkspacePage() {
+           </li>
+         ))}
+       </ul>
++
++      {!permissions.error && !overrides.error && (
++        <section
++          aria-labelledby="my-permissions"
++          className="mt-10 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
++        >
++          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
++            <h2
++              id="my-permissions"
++              className="flex items-center gap-2 text-lg font-bold"
++            >
++              <ShieldCheck aria-hidden className="size-5 text-primary" />
++              صلاحياتك الحالية
++            </h2>
++            <span className="text-sm text-muted-foreground">
++              {count.format(granted.length)} صلاحية · يحددها المدير
++            </span>
++          </div>
++          {granted.length ? (
++            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
++              {[...grantedGroups].map(([group, entries]) => (
++                <div key={group} className="grid content-start gap-2">
++                  <h3 className="text-sm font-bold text-muted-foreground">
++                    {permissionGroupLabels[group] ?? group}
++                  </h3>
++                  <ul className="grid gap-1.5">
++                    {entries.map((permission) => (
++                      <li
++                        key={permission.code}
++                        className="flex items-center gap-2 text-sm"
++                      >
++                        <CircleCheck
++                          aria-hidden
++                          className="size-4 shrink-0 text-success"
++                        />
++                        {permissionLabels[permission.code] ?? permission.code}
++                      </li>
++                    ))}
++                  </ul>
++                </div>
++              ))}
++            </div>
++          ) : (
++            <p className="text-muted-foreground">
++              مفيش صلاحيات مفعّلة لحسابك دلوقتي. تواصل مع المدير.
++            </p>
++          )}
++        </section>
++      )}
+     </WorkspaceShell>
+   );
+ }
+diff --git a/src/components/auth-form.tsx b/src/components/auth-form.tsx
+index aa1b42a..2d47b66 100644
+--- a/src/components/auth-form.tsx
++++ b/src/components/auth-form.tsx
+@@ -6,6 +6,7 @@ import {
+ } from "lucide-react";
+ import type { ComponentType, ReactNode, SVGProps } from "react";
+ import { BrandMark } from "@/components/brand-mark";
++import { SubmitButton } from "@/components/submit-button";
+ import { buttonClass } from "@/components/ui/button";
+ import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
+ 
+@@ -92,9 +93,7 @@ export function AuthForm({
+               <StatusMessage tone={message.tone}>{message.text}</StatusMessage>
+             )}
+             {children}
+-            <button className={buttonClass("primary", "min-h-12 w-full")}>
+-              {submit}
+-            </button>
++            <SubmitButton className="min-h-12 w-full">{submit}</SubmitButton>
+             {footer && (
+               <div className="border-t border-border pt-4 text-center text-sm">
+                 {footer}
+@@ -107,32 +106,49 @@ export function AuthForm({
+   );
+ }
+ 
+-/** Pair with an Input that has `pr-10` when an icon is given (the app is RTL, inputs may be LTR). */
++/**
++ * Pair with an Input that has `pr-10` when an icon is given (the app is RTL, inputs may be LTR).
++ * Pass `id` (and the same id on the control) when the field holds more than one control.
++ */
+ export function Field({
++  id,
+   label,
+   icon: Icon,
+   hint,
+   children,
+ }: {
++  id?: string;
+   label: string;
+   icon?: ComponentType<SVGProps<SVGSVGElement>>;
+   hint?: string;
+   children: ReactNode;
+ }) {
++  const control = (
++    <span className="relative block">
++      {Icon && (
++        <Icon
++          aria-hidden
++          className="pointer-events-none absolute top-6 right-3 z-10 size-5 -translate-y-1/2 text-muted-foreground"
++        />
++      )}
++      {children}
++    </span>
++  );
+   return (
+     <div className="grid gap-1.5">
+-      <label className="grid gap-1.5">
+-        <span className="text-sm font-bold">{label}</span>
+-        <span className="relative block">
+-          {Icon && (
+-            <Icon
+-              aria-hidden
+-              className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted-foreground"
+-            />
+-          )}
+-          {children}
+-        </span>
+-      </label>
++      {id ? (
++        <>
++          <label htmlFor={id} className="text-sm font-bold">
++            {label}
++          </label>
++          {control}
++        </>
++      ) : (
++        <label className="grid gap-1.5">
++          <span className="text-sm font-bold">{label}</span>
++          {control}
++        </label>
++      )}
+       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+     </div>
+   );
+diff --git a/src/components/password-input.tsx b/src/components/password-input.tsx
+new file mode 100644
+index 0000000..f278232
+--- /dev/null
++++ b/src/components/password-input.tsx
+@@ -0,0 +1,63 @@
++"use client";
++
++import { Eye, EyeOff, Sparkles } from "lucide-react";
++import { useRef, useState, type ComponentProps } from "react";
++import { Input } from "@/components/ui/input";
++import { cn } from "@/lib/utils";
++
++const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
++
++function generatePassword(length = 16) {
++  const values = crypto.getRandomValues(new Uint32Array(length));
++  return Array.from(values, (value) => alphabet[value % alphabet.length]).join(
++    "",
++  );
++}
++
++/** Use inside a Field that has an `id`; the field's icon sits on the right, the toggle on the left. */
++export function PasswordInput({
++  allowGenerate = false,
++  className,
++  ...props
++}: Omit<ComponentProps<"input">, "type"> & { allowGenerate?: boolean }) {
++  const input = useRef<HTMLInputElement>(null);
++  const [visible, setVisible] = useState(false);
++  return (
++    <>
++      <Input
++        ref={input}
++        {...props}
++        type={visible ? "text" : "password"}
++        className={cn("pl-12", className)}
++      />
++      <button
++        type="button"
++        onClick={() => setVisible((value) => !value)}
++        aria-label={visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
++        aria-pressed={visible}
++        className="absolute top-0 left-0 flex h-12 w-12 items-center justify-center rounded-l-lg text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
++      >
++        {visible ? (
++          <EyeOff aria-hidden className="size-5" />
++        ) : (
++          <Eye aria-hidden className="size-5" />
++        )}
++      </button>
++      {allowGenerate && (
++        <button
++          type="button"
++          onClick={() => {
++            if (!input.current) return;
++            input.current.value = generatePassword();
++            setVisible(true);
++            input.current.focus();
++          }}
++          className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-bold text-info hover:underline focus-visible:outline-2 focus-visible:outline-ring"
++        >
++          <Sparkles aria-hidden className="size-4" />
++          توليد كلمة مرور قوية
++        </button>
++      )}
++    </>
++  );
++}
+diff --git a/src/components/submit-button.tsx b/src/components/submit-button.tsx
+new file mode 100644
+index 0000000..e50dbc1
+--- /dev/null
++++ b/src/components/submit-button.tsx
+@@ -0,0 +1,36 @@
++"use client";
++
++import { LoaderCircle } from "lucide-react";
++import type { ReactNode } from "react";
++import { useFormStatus } from "react-dom";
++import { buttonClass, type ButtonVariant } from "@/components/ui/button";
++
++export function SubmitButton({
++  children,
++  pendingText = "جاري الحفظ…",
++  variant = "primary",
++  className,
++}: {
++  children: ReactNode;
++  pendingText?: string;
++  variant?: ButtonVariant;
++  className?: string;
++}) {
++  const { pending } = useFormStatus();
++  return (
++    <button
++      type="submit"
++      disabled={pending}
++      className={buttonClass(variant, className)}
++    >
++      {pending ? (
++        <>
++          <LoaderCircle aria-hidden className="animate-spin" />
++          {pendingText}
++        </>
++      ) : (
++        children
++      )}
++    </button>
++  );
++}
+diff --git a/src/components/ui/button.ts b/src/components/ui/button.ts
+index a23f2b7..60672e2 100644
+--- a/src/components/ui/button.ts
++++ b/src/components/ui/button.ts
+@@ -11,10 +11,13 @@ const variants = {
+   ghost: "text-primary hover:bg-primary-soft",
+   danger:
+     "border border-destructive/25 bg-card text-destructive hover:bg-destructive-soft",
++  destructive: "bg-destructive text-white shadow-sm hover:bg-destructive/90",
+ } as const;
+ 
++export type ButtonVariant = keyof typeof variants;
++
+ export function buttonClass(
+-  variant: keyof typeof variants = "primary",
++  variant: ButtonVariant = "primary",
+   className?: string,
+ ) {
+   return cn(base, variants[variant], className);
+diff --git a/src/modules/employees/permission-row.tsx b/src/modules/employees/permission-row.tsx
+new file mode 100644
+index 0000000..f42e156
+--- /dev/null
++++ b/src/modules/employees/permission-row.tsx
+@@ -0,0 +1,114 @@
++"use client";
++
++import { CircleCheck, CircleX, RotateCcw } from "lucide-react";
++import { useState } from "react";
++import { SubmitButton } from "@/components/submit-button";
++import { Badge } from "@/components/ui/badge";
++import { buttonClass } from "@/components/ui/button";
++import { cn } from "@/lib/utils";
++
++type Choice = "default" | "true" | "false";
++
++const selectedStyle: Record<Choice, string> = {
++  default:
++    "has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm",
++  true: "has-checked:bg-success has-checked:text-white has-checked:shadow-sm",
++  false:
++    "has-checked:bg-destructive has-checked:text-white has-checked:shadow-sm",
++};
++
++export function PermissionRow({
++  action,
++  employeeId,
++  code,
++  label,
++  inherited,
++  initial,
++}: {
++  action: (form: FormData) => Promise<void>;
++  employeeId: string;
++  code: string;
++  label: string;
++  inherited: boolean;
++  initial: Choice;
++}) {
++  const [selected, setSelected] = useState<Choice>(initial);
++  const dirty = selected !== initial;
++  const allowed = selected === "default" ? inherited : selected === "true";
++  const labelId = `${employeeId}-${code}`;
++  const choices: { value: Choice; text: string }[] = [
++    { value: "default", text: `حسب الدور · ${inherited ? "مسموح" : "ممنوع"}` },
++    { value: "true", text: "سماح" },
++    { value: "false", text: "منع" },
++  ];
++
++  return (
++    <form
++      action={action}
++      className={cn(
++        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors",
++        dirty ? "bg-accent-soft/60" : "bg-card",
++      )}
++    >
++      <input type="hidden" name="employee" value={employeeId} />
++      <input type="hidden" name="permission" value={code} />
++      {allowed ? (
++        <CircleCheck
++          aria-label="مسموح"
++          className="size-5 shrink-0 text-success"
++        />
++      ) : (
++        <CircleX
++          aria-label="ممنوع"
++          className="size-5 shrink-0 text-muted-foreground"
++        />
++      )}
++      <span
++        id={labelId}
++        className="flex min-w-40 flex-1 flex-wrap items-center gap-2 text-sm font-semibold"
++      >
++        {label}
++        {initial !== "default" && !dirty && <Badge tone="accent">مخصصة</Badge>}
++      </span>
++      <fieldset
++        aria-labelledby={labelId}
++        className="inline-flex rounded-lg bg-surface p-1"
++      >
++        {choices.map((choice) => (
++          <label
++            key={choice.value}
++            className={cn(
++              "cursor-pointer rounded-md px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors has-focus-visible:outline-2 has-focus-visible:outline-ring",
++              selectedStyle[choice.value],
++            )}
++          >
++            <input
++              type="radio"
++              name="allowed"
++              value={choice.value}
++              checked={selected === choice.value}
++              onChange={() => setSelected(choice.value)}
++              className="sr-only"
++            />
++            {choice.text}
++          </label>
++        ))}
++      </fieldset>
++      {dirty && (
++        <span className="flex items-center gap-1">
++          <SubmitButton className="min-h-9 px-3 text-sm" pendingText="حفظ…">
++            حفظ
++          </SubmitButton>
++          <button
++            type="button"
++            onClick={() => setSelected(initial)}
++            aria-label="تراجع عن التغيير"
++            className={buttonClass("ghost", "min-h-9 px-2")}
++          >
++            <RotateCcw aria-hidden />
++          </button>
++        </span>
++      )}
++    </form>
++  );
++}
+diff --git a/src/modules/employees/status-toggle.tsx b/src/modules/employees/status-toggle.tsx
+new file mode 100644
+index 0000000..8b26683
+--- /dev/null
++++ b/src/modules/employees/status-toggle.tsx
+@@ -0,0 +1,72 @@
++"use client";
++
++import { UserRoundCheck, UserRoundX } from "lucide-react";
++import { useState } from "react";
++import { SubmitButton } from "@/components/submit-button";
++import { buttonClass } from "@/components/ui/button";
++
++export function StatusToggle({
++  action,
++  employeeId,
++  name,
++  active,
++}: {
++  action: (form: FormData) => Promise<void>;
++  employeeId: string;
++  name: string;
++  active: boolean;
++}) {
++  const [confirming, setConfirming] = useState(false);
++  return (
++    <form
++      action={action}
++      className={
++        confirming
++          ? "flex basis-full flex-wrap items-center justify-end gap-2 rounded-xl bg-destructive-soft/60 p-3"
++          : "flex flex-wrap items-center gap-2"
++      }
++    >
++      <input type="hidden" name="employee" value={employeeId} />
++      <input type="hidden" name="active" value={String(!active)} />
++      {!active ? (
++        <SubmitButton
++          variant="secondary"
++          className="min-h-10 text-sm"
++          pendingText="جاري التفعيل…"
++        >
++          <UserRoundCheck aria-hidden />
++          إعادة تفعيل الحساب
++        </SubmitButton>
++      ) : confirming ? (
++        <>
++          <span className="text-sm font-semibold text-destructive" role="alert">
++            إيقاف حساب {name}؟ مش هيقدر يدخل لحد ما تفعّله تاني.
++          </span>
++          <SubmitButton
++            variant="destructive"
++            className="min-h-10 text-sm"
++            pendingText="جاري الإيقاف…"
++          >
++            تأكيد الإيقاف
++          </SubmitButton>
++          <button
++            type="button"
++            className={buttonClass("ghost", "min-h-10 text-sm")}
++            onClick={() => setConfirming(false)}
++          >
++            إلغاء
++          </button>
++        </>
++      ) : (
++        <button
++          type="button"
++          className={buttonClass("danger", "min-h-10 text-sm")}
++          onClick={() => setConfirming(true)}
++        >
++          <UserRoundX aria-hidden />
++          إيقاف الحساب
++        </button>
++      )}
++    </form>
++  );
++}
+-- 
+2.43.0
+
