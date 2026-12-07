@@ -57,15 +57,15 @@ The permanent development administrator was created for ASH’s confirmed email 
 - The [technician collection migration](../../supabase/migrations/20261207185956_phase_2_technician_collection.sql) adds `finance.collect_assigned` and `finance.start_handover` for technicians and the `can_collect_repair_job` predicate. Cashiers keep company-wide `finance.collect` and `finance.receive_custody`.
 - The [administrator overrides migration](../../supabase/migrations/20261207190009_phase_2_administrator_overrides.sql) lets the administrator receive individual grants, such as returns, as ASH confirmed. Employee management stays administrator-only.
 - Deactivation also bans the Supabase Auth user, which blocks sign-in, token refresh and recovery. Reactivation lifts the ban. Auth changes first, so a failed record update can be retried with the same button.
-- Changing a password requires the current password. A session opened from a recovery link in the last 15 minutes skips that check.
+- Changing a password always requires the current password (or the administrator's temporary one).
 - New passwords are limited to 72 UTF-8 bytes, Supabase's bcrypt limit, in the browser and on the server. An Arabic letter counts as two bytes.
 
 ### Password resets without email (7 December 2026)
 
-Supabase's email rate limit blocked recovery testing, so ASH chose resets that need no email. Email recovery stays as a backup.
+Supabase's email rate limit blocked recovery testing, so ASH chose resets that need no email. ASH then removed email recovery entirely the same day: `/recover` is the administrator's recovery-code page and the `/auth/recovery` callback is gone.
 
 - On the employee management page, the administrator sets a temporary password for a cashier or technician. Their sessions end, and every protected page sends them to change it at the next sign-in.
-- The administrator recovers their own account with one-time recovery codes on `/recover/code`. Eight codes are printed when the administrator is bootstrapped and can be reissued from the workspace after confirming the current password. Only SHA-256 hashes are stored. A used code ends the administrator's sessions.
+- The administrator recovers their own account with one-time recovery codes on `/recover`. Eight codes are printed when the administrator is bootstrapped and can be reissued from the workspace after confirming the current password. Only SHA-256 hashes are stored. A used code ends the administrator's sessions.
 - The [password reset migration](../../supabase/migrations/20261207200000_phase_2_password_resets.sql) adds the `must_change_password` flag, the recovery-code table and audited operations for resets, password changes and code use.
 
 | Verification on 7 December | Result |

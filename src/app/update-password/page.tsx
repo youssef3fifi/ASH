@@ -6,7 +6,6 @@ import type { StatusTone } from "@/components/ui/status-message";
 import { requireEmployee } from "@/lib/employee-session";
 import { passwordMessages } from "@/lib/password-policy";
 import { updatePassword } from "@/modules/auth/actions";
-import { isRecentRecovery } from "@/modules/auth/recovery-session";
 
 const messages: Record<string, { text: string; tone: StatusTone }> = {
   required: {
@@ -18,7 +17,7 @@ const messages: Record<string, { text: string; tone: StatusTone }> = {
     tone: "error",
   },
   current: {
-    text: "كلمة المرور الحالية غير صحيحة. لو نسيتها، اطلب رابط استرجاع من صفحة الدخول.",
+    text: "كلمة المرور الحالية غير صحيحة. لو نسيتها، اطلب من المدير يعيّن لك كلمة مرور مؤقتة.",
     tone: "error",
   },
   same: {
@@ -38,12 +37,10 @@ export default async function UpdatePasswordPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase } = await requireEmployee(false, {
+  await requireEmployee(false, {
     allowPendingPasswordChange: true,
   });
   const { status } = await searchParams;
-  const { data } = await supabase.auth.getClaims();
-  const recovery = data ? isRecentRecovery(data.claims) : false;
   return (
     <AuthForm
       action={updatePassword}
@@ -64,23 +61,17 @@ export default async function UpdatePasswordPage({
         </Link>
       }
     >
-      {!recovery && (
-        <Field
+      <Field id="current-password" label="كلمة المرور الحالية" icon={KeyRound}>
+        <PasswordInput
           id="current-password"
-          label="كلمة المرور الحالية"
-          icon={KeyRound}
-        >
-          <PasswordInput
-            id="current-password"
-            name="current_password"
-            dir="ltr"
-            autoComplete="current-password"
-            className="pr-10"
-            maxLength={256}
-            required
-          />
-        </Field>
-      )}
+          name="current_password"
+          dir="ltr"
+          autoComplete="current-password"
+          className="pr-10"
+          maxLength={256}
+          required
+        />
+      </Field>
       <Field
         id="password"
         label="كلمة المرور الجديدة"

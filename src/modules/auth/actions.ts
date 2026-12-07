@@ -6,7 +6,7 @@ import { passwordProblem } from "@/lib/password-policy";
 import { hashRecoveryCode, isRecoveryCodeShape } from "@/lib/recovery-codes";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isRecentRecovery, verifyCurrentPassword } from "./password-change";
+import { verifyCurrentPassword } from "./password-change";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -47,39 +47,6 @@ export async function signOut() {
   redirect("/login");
 }
 
-export async function requestRecovery(form: FormData) {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL)
-    redirect("/recover?status=unavailable");
-  const email = form.get("email");
-  if (
-    typeof email !== "string" ||
-    email.length > 254 ||
-    !emailPattern.test(email.trim())
-  ) {
-    redirect("/recover?status=invalid");
-  }
-  const appUrl = process.env.ASH_APP_URL;
-  if (!appUrl || !URL.canParse(appUrl)) redirect("/recover?status=unavailable");
-  const callback = new URL("/auth/recovery", appUrl);
-  if (
-    callback.protocol !== "https:" &&
-    !(
-      callback.protocol === "http:" &&
-      ["localhost", "127.0.0.1"].includes(callback.hostname)
-    )
-  ) {
-    redirect("/recover?status=unavailable");
-  }
-
-  const supabase = await createSupabaseServerClient({ writableCookies: true });
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: callback.href,
-  });
-  if (error?.status === 429) redirect("/recover?status=rate-limited");
-  if (error) redirect("/recover?status=unavailable");
-  redirect("/recover?status=sent");
-}
-
 export async function updatePassword(form: FormData) {
   const { supabase } = await requireEmployee(true, {
     allowPendingPasswordChange: true,
@@ -93,19 +60,17 @@ export async function updatePassword(form: FormData) {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.email) redirect("/login");
-  // An open session alone is not enough: outside a fresh recovery link the
-  // employee must prove they know the current password.
-  if (!isRecentRecovery(claims)) {
-    if (
-      typeof current !== "string" ||
-      !current ||
-      current.length > 256 ||
-      !(await verifyCurrentPassword(claims.sub, claims.email, current))
-    ) {
-      redirect("/update-password?status=current");
-    }
-    if (current === password) redirect("/update-password?status=same");
+  // An open session alone is not enough: the employee must prove they know
+  // the current password (or the temporary one the administrator set).
+  if (
+    typeof current !== "string" ||
+    !current ||
+    current.length > 256 ||
+    !(await verifyCurrentPassword(claims.sub, claims.email, current))
+  ) {
+    redirect("/update-password?status=current");
   }
+  if (current === password) redirect("/update-password?status=same");
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error?.code === "same_password") redirect("/update-password?status=same");
@@ -133,23 +98,23 @@ export async function recoverWithCode(form: FormData) {
     !isRecoveryCodeShape(code) ||
     typeof password !== "string"
   ) {
-    redirect("/recover/code?status=invalid");
+    redirect("/recover?status=invalid");
   }
   const problem = passwordProblem(password);
-  if (problem) redirect(`/recover/code?status=password-${problem}`);
+  if (problem) redirect(`/recover?status=password-${problem}`);
   const admin = createSupabaseAdminClient();
-  if (!admin) redirect("/recover/code?status=unavailable");
+  if (!admin) redirect("/recover?status=unavailable");
 
   const { data: adminId, error } = await admin.rpc(
     "consume_admin_recovery_code",
     { admin_email: email.trim(), code_hash: hashRecoveryCode(code) },
   );
-  if (error) redirect("/recover/code?status=unavailable");
-  if (typeof adminId !== "string") redirect("/recover/code?status=invalid");
+  if (error) redirect("/recover?status=unavailable");
+  if (typeof adminId !== "string") redirect("/recover?status=invalid");
   const { error: updateError } = await admin.auth.admin.updateUserById(
     adminId,
     { password },
   );
-  if (updateError) redirect("/recover/code?status=failed");
+  if (updateError) redirect("/recover?status=failed");
   redirect("/login?status=updated");
 }

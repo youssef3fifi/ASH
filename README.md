@@ -10,9 +10,9 @@ For Supabase integration work, copy `.env.example` to `.env.local` and add the U
 
 ### Employee access
 
-Use the hosted development project listed in the [deployment guide](docs/DEPLOYMENT.md#36-infrastructure-and-deployment). Apply the versioned Supabase migrations to that project. Set `ASH_APP_URL` to the local app origin and add that origin’s `/auth/recovery` URL to the development project’s allowed redirect URLs. Configure Auth email delivery for the addresses that will receive recovery messages.
+Use the hosted development project listed in the [deployment guide](docs/DEPLOYMENT.md#36-infrastructure-and-deployment). Apply the versioned Supabase migrations to that project.
 
-Set the development project’s server-only `SUPABASE_SECRET_KEY` in the ignored `.env.local`. Run the one-time administrator bootstrap in a private terminal and retain the generated initial password and the eight one-time recovery codes securely. The administrator can reissue codes from the workspace. Cashiers and technicians who forget their password get a temporary one from the administrator on the employee management page.
+Set the development project’s server-only `SUPABASE_SECRET_KEY` in the ignored `.env.local`. Run the one-time administrator bootstrap in a private terminal and retain the generated initial password and the eight one-time recovery codes securely. The administrator can reissue codes from the workspace. Cashiers and technicians who forget their password get a temporary one from the administrator on the employee management page. There is no email recovery.
 
 ```sh
 node --env-file=.env.local scripts/bootstrap-admin.mjs admin@example.com "Administrator name"

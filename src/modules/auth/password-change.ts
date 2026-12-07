@@ -2,8 +2,6 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
-export { isRecentRecovery } from "./recovery-session";
-
 /**
  * Check the current password without touching the signed-in session's cookies.
  * The verification session is revoked straight away.
