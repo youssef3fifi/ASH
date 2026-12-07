@@ -98,6 +98,20 @@ end;
 $$;
 
 select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
+do $$
+begin
+  if public.employee_has_permission('sales.returns') then
+    raise exception 'The administrator has cashier returns by default';
+  end if;
+  perform public.set_employee_override(current_setting('ash_test.admin_id')::uuid, 'sales.returns', true);
+  if not public.employee_has_permission('sales.returns') then
+    raise exception 'An administrator grant was ignored';
+  end if;
+  perform public.set_employee_override(current_setting('ash_test.admin_id')::uuid, 'sales.returns', null);
+end;
+$$;
+
+select set_config('request.jwt.claim.sub', current_setting('ash_test.admin_id'), true);
 select public.set_employee_active('b0000000-0000-4000-8000-000000000002', false);
 do $$
 begin

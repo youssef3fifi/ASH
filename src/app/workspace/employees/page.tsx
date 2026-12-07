@@ -275,63 +275,61 @@ export default async function EmployeesPage({
                       />
                     )}
                   </div>
-                  {employee.role !== "admin" && (
-                    <details className="group border-t border-border">
-                      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                        <ShieldCheck aria-hidden className="size-5" />
-                        صلاحيات الموظف
-                        {own.length > 0 && (
-                          <Badge tone="accent">
-                            {count.format(own.length)} مخصصة
-                          </Badge>
-                        )}
-                        <ChevronDown
-                          aria-hidden
-                          className="ms-auto size-5 transition group-open:rotate-180"
-                        />
-                      </summary>
-                      <div className="grid gap-5 px-4 pb-4">
-                        {[...groups].map(([group, entries]) => (
-                          <fieldset key={group}>
-                            <legend className="mb-2 text-xs font-bold tracking-wide text-muted-foreground">
-                              {permissionGroupLabels[group] ?? group}
-                            </legend>
-                            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                              {entries.map((permission) => {
-                                const label =
-                                  permissionLabels[permission.code] ??
-                                  permission.code;
-                                const override = own.find(
-                                  (entry) =>
-                                    entry.permission_code === permission.code,
-                                );
-                                return (
-                                  <li key={permission.code}>
-                                    <PermissionRow
-                                      action={changeEmployeePermission}
-                                      employeeId={employee.id}
-                                      code={permission.code}
-                                      label={label}
-                                      inherited={permission.default_roles.includes(
-                                        employee.role,
-                                      )}
-                                      initial={
-                                        override
-                                          ? override.allowed
-                                            ? "true"
-                                            : "false"
-                                          : "default"
-                                      }
-                                    />
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </fieldset>
-                        ))}
-                      </div>
-                    </details>
-                  )}
+                  <details className="group border-t border-border">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                      <ShieldCheck aria-hidden className="size-5" />
+                      صلاحيات الموظف
+                      {own.length > 0 && (
+                        <Badge tone="accent">
+                          {count.format(own.length)} مخصصة
+                        </Badge>
+                      )}
+                      <ChevronDown
+                        aria-hidden
+                        className="ms-auto size-5 transition group-open:rotate-180"
+                      />
+                    </summary>
+                    <div className="grid gap-5 px-4 pb-4">
+                      {[...groups].map(([group, entries]) => (
+                        <fieldset key={group}>
+                          <legend className="mb-2 text-xs font-bold tracking-wide text-muted-foreground">
+                            {permissionGroupLabels[group] ?? group}
+                          </legend>
+                          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                            {entries.map((permission) => {
+                              const label =
+                                permissionLabels[permission.code] ??
+                                permission.code;
+                              const override = own.find(
+                                (entry) =>
+                                  entry.permission_code === permission.code,
+                              );
+                              return (
+                                <li key={permission.code}>
+                                  <PermissionRow
+                                    action={changeEmployeePermission}
+                                    employeeId={employee.id}
+                                    code={permission.code}
+                                    label={label}
+                                    inherited={permission.default_roles.includes(
+                                      employee.role,
+                                    )}
+                                    initial={
+                                      override
+                                        ? override.allowed
+                                          ? "true"
+                                          : "false"
+                                        : "default"
+                                    }
+                                  />
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </fieldset>
+                      ))}
+                    </div>
+                  </details>
                 </li>
               );
             })}
