@@ -8,6 +8,24 @@ Use Node.js 24 and npm. Install the locked dependencies with `npm ci`, then run 
 
 For Supabase integration work, copy `.env.example` to `.env.local` and add the URL and publishable key for an isolated development instance. The supplied ASH project is for production. Vercel is the deployment target.
 
+### Employee access
+
+Use the hosted development project listed in the [deployment guide](docs/DEPLOYMENT.md#36-infrastructure-and-deployment). Apply the versioned Supabase migrations to that project. Set `ASH_APP_URL` to the local app origin and add that origin’s `/auth/recovery` URL to the development project’s allowed redirect URLs. Configure Auth email delivery for the addresses that will receive recovery messages.
+
+Set the development project’s server-only `SUPABASE_SECRET_KEY` in the ignored `.env.local`. Run the one-time administrator bootstrap in a private terminal and retain the generated initial password securely.
+
+```sh
+node --env-file=.env.local scripts/bootstrap-admin.mjs admin@example.com "Administrator name"
+```
+
+Sign in at `/login` and use «إدارة الموظفين» to create cashier and technician accounts, change permissions, or deactivate accounts.
+
+To set the existing development administrator’s password without email, run the following in a private terminal with the development project configured in `.env.local`. Enter the new password twice at the hidden prompts, then sign in at `/login`.
+
+```sh
+node --env-file=.env.local scripts/set-dev-admin-password.mjs admin@example.com
+```
+
 Run `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run build`. To run the browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:e2e`.
 
 ## Start here

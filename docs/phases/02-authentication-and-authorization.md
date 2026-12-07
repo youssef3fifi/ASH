@@ -6,6 +6,10 @@
 
 Walk through a cashier covering another employee’s duties. Establish which exceptional actions the administrator grants, what the cashier can see, and when access ends. Follow the [phase interview and confirmation process](../ROADMAP.md#business-review-before-each-phase).
 
+ASH confirmed on 6 December 2026 that the afternoon cashier signs in with their own account, opens their own shift and posts sales under their own name. The handover creates no permission grant. When a customer presents a morning invoice, the afternoon cashier refers it to the administrator.
+
+For acceptance, while the afternoon cashier is signed in, their lookup for a morning cashier’s invoice is denied. Their own invoices remain accessible. Individual administrator grants and revocations remain available under master specification section 6.
+
 ## Entry criteria
 
 Foundation passes and the access model and ERD have been reviewed.
@@ -32,9 +36,21 @@ Provision employees through authorized administration. Implement login, recovery
 
 ## Phase handoff
 
-Retain role-by-operation test results and the effective permission matrix.
+### Implemented on 6 December 2026
 
-Record completed work, changed files, database and security changes, tests run and their results, open issues, assumptions and the next eligible phase.
+The [employee access migration](../../supabase/migrations/20261206175125_phase_2_employee_access.sql) and [deferred provisioning migration](../../supabase/migrations/20261206180140_phase_2_defer_auth_provisioning.sql) are applied on development project `otjiidenyfwehxpeaycr`. They add employees, role-based permission defaults, employee overrides and an append-only application audit trail. Provisioning validates Auth's final application metadata and creates the employee and audit rows before the Auth transaction commits. Protected routes verify Auth identity and then read the current employee record. Database authorization checks the same active status and permissions on each protected operation.
+
+The app provides Arabic login, password recovery, an employee workspace and administrator account management. [Local setup](../../README.md#employee-access) covers administrator bootstrap and recovery configuration.
+
+| Verification | Result |
+|---|---|
+| Application checks | Webpack production build, type checking, lint, formatting, 16 unit tests and four Chrome tests passed. Browser checks covered signed-out redirects and an invalid recovery link. |
+| Cashier policy | [Hosted rollback-only SQL test](../../supabase/tests/phase_2_employee_access.sql) confirmed that a cashier can access their own invoice, cannot access another employee’s invoice by default, has no default cost or profit access, and cannot grant their own permissions. It verified that revocation and deactivation apply to the same authenticated identity. |
+| Technician policy | The same test confirmed access to an assigned job and denial for another technician’s or unassigned jobs. Invoice and job tables arrive in their implementing phases. These tests exercise the predicates those policies will use. |
+| Administrator policy | The same test verified controlled provisioning, individual grants and denials, deactivation, prevention of a second administrator, and protected audit history. The test transactions retained no fixture accounts. |
+| API and live Auth | An anonymous employee Data API request returned HTTP 401. In Chrome a disposable development administrator signed in and created a cashier. The cashier signed in, reached the employee workspace and was denied administrator access. Signed-in Data API calls verified record isolation, grants, same-token revocation and deactivation. A generated recovery token verified password change and sign-in with the new password without sending email. The disposable accounts and application records were removed. |
+
+The permanent development administrator was created for ASH’s confirmed email and verified by signing in. ASH added the local recovery callback to the Supabase Auth redirect list. Phase 2 remains open for verification of the recovery email and callback through the app. After recovery verification, begin the [Phase 3 business review](03-product-and-inventory.md).
 
 ## Reference documents
 
