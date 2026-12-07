@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { employeeSession, requireEmployee } from "@/lib/employee-session";
+import { passwordProblem } from "@/lib/password-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isRecentRecovery, verifyCurrentPassword } from "./password-change";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -79,14 +81,31 @@ export async function requestRecovery(form: FormData) {
 export async function updatePassword(form: FormData) {
   const { supabase } = await requireEmployee(true);
   const password = form.get("password");
-  if (
-    typeof password !== "string" ||
-    password.length < 12 ||
-    password.length > 128
-  ) {
-    redirect("/update-password?status=invalid");
+  const current = form.get("current_password");
+  if (typeof password !== "string") redirect("/update-password?status=invalid");
+  const problem = passwordProblem(password);
+  if (problem) redirect(`/update-password?status=password-${problem}`);
+
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.email) redirect("/login");
+  // An open session alone is not enough: outside a fresh recovery link the
+  // employee must prove they know the current password.
+  if (!isRecentRecovery(claims)) {
+    if (
+      typeof current !== "string" ||
+      !current ||
+      current.length > 256 ||
+      !(await verifyCurrentPassword(claims.sub, claims.email, current))
+    ) {
+      redirect("/update-password?status=current");
+    }
+    if (current === password) redirect("/update-password?status=same");
   }
+
   const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "same_password") redirect("/update-password?status=same");
+  if (error?.code === "weak_password") redirect("/update-password?status=weak");
   if (error) redirect("/update-password?status=invalid");
   const { error: signOutError } = await supabase.auth.signOut();
   if (signOutError) redirect("/login?status=signout");

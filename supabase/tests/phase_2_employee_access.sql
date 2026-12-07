@@ -46,6 +46,8 @@ begin
     or ash_private.can_read_sales_invoice(current_setting('ash_test.admin_id')::uuid)
     or public.employee_has_permission('finance.read_costs')
     or public.employee_has_permission('finance.read_profits')
+    or not ash_private.can_collect_repair_job('b0000000-0000-4000-8000-000000000003')
+    or public.employee_has_permission('finance.start_handover')
   then raise exception 'Cashier defaults or employee RLS are incorrect';
   end if;
   begin
@@ -62,6 +64,12 @@ begin
   if not ash_private.can_read_repair_job('b0000000-0000-4000-8000-000000000003')
     or ash_private.can_read_repair_job(null)
     or ash_private.can_read_repair_job('b0000000-0000-4000-8000-000000000002')
+    or not ash_private.can_collect_repair_job('b0000000-0000-4000-8000-000000000003')
+    or ash_private.can_collect_repair_job(null)
+    or ash_private.can_collect_repair_job('b0000000-0000-4000-8000-000000000002')
+    or not public.employee_has_permission('finance.start_handover')
+    or public.employee_has_permission('finance.collect')
+    or public.employee_has_permission('finance.receive_custody')
   then raise exception 'Technician assignment scope is incorrect';
   end if;
 end;
