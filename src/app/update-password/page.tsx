@@ -9,6 +9,10 @@ import { updatePassword } from "@/modules/auth/actions";
 import { isRecentRecovery } from "@/modules/auth/recovery-session";
 
 const messages: Record<string, { text: string; tone: StatusTone }> = {
+  required: {
+    text: "المدير عيّن لك كلمة مرور مؤقتة. اكتبها في خانة كلمة المرور الحالية واختار كلمة مرور جديدة قبل ما تكمل.",
+    tone: "info",
+  },
   invalid: {
     text: "تعذر حفظ كلمة المرور. حاول مرة ثانية.",
     tone: "error",
@@ -34,7 +38,9 @@ export default async function UpdatePasswordPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase } = await requireEmployee();
+  const { supabase } = await requireEmployee(false, {
+    allowPendingPasswordChange: true,
+  });
   const { status } = await searchParams;
   const { data } = await supabase.auth.getClaims();
   const recovery = data ? isRecentRecovery(data.claims) : false;

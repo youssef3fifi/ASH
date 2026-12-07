@@ -1,4 +1,4 @@
-import { ArrowRight, Mail, MailQuestion } from "lucide-react";
+import { ArrowRight, KeyRound, Mail, MailQuestion } from "lucide-react";
 import Link from "next/link";
 import { AuthForm, Field } from "@/components/auth-form";
 import type { StatusTone } from "@/components/ui/status-message";
@@ -37,19 +37,32 @@ export default async function RecoverPage({
       action={requestRecovery}
       icon={MailQuestion}
       title="استرجاع كلمة المرور"
-      description="هنبعتلك رابط على بريدك تغير بيه كلمة المرور."
+      description="لو بريدك شغال، هنبعتلك رابط تغير بيه كلمة المرور."
       submit="إرسال رابط الاسترجاع"
       message={
         status && Object.hasOwn(messages, status) ? messages[status] : undefined
       }
       footer={
-        <Link
-          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
-          href="/login"
-        >
-          <ArrowRight aria-hidden className="size-4" />
-          العودة لتسجيل الدخول
-        </Link>
+        <>
+          <p className="mb-4 rounded-lg border border-border bg-primary-soft/40 px-3.5 py-3 text-start font-semibold">
+            الكاشير والفني: اطلب من المدير يعيّن لك كلمة مرور مؤقتة من صفحة
+            الموظفين.
+          </p>
+          <Link
+            className="mb-3 flex items-center gap-1.5 font-bold text-primary hover:underline"
+            href="/recover/code"
+          >
+            <KeyRound aria-hidden className="size-4" />
+            المدير: استرجع حسابك بكود الاسترجاع
+          </Link>
+          <Link
+            className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+            href="/login"
+          >
+            <ArrowRight aria-hidden className="size-4" />
+            العودة لتسجيل الدخول
+          </Link>
+        </>
       }
     >
       <Field label="البريد الإلكتروني" icon={Mail}>

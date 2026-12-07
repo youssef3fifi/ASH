@@ -76,6 +76,13 @@ export default async function WorkspacePage() {
             icon: UsersRound,
             tone: "bg-primary-soft text-primary",
           },
+          {
+            href: "/workspace/recovery-codes",
+            title: "أكواد الاسترجاع",
+            text: "أكواد تسترجع بيها حسابك لو نسيت كلمة المرور من غير بريد.",
+            icon: ShieldCheck,
+            tone: "bg-success-soft text-success",
+          },
         ]
       : []),
     {

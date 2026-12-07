@@ -13,7 +13,7 @@ Evaluate active account, role template, individual overrides and record scope fo
 | Receive a technician cash handover | Per granted operations | Confirm receipt | Initiate own handover |
 | Correct finalized invoices | Authorized historical corrections | Own current shift, subject to validations | Restricted |
 
-“Restricted” describes a role default. Individual grants and revocations govern effective access. The database must preserve exactly one administrator and prevent self-escalation.
+“Restricted” describes a role default. Individual grants and revocations govern effective access. ASH confirmed on 7 December 2026 that the administrator can also receive individual grants, such as cashier-only returns. Employee management stays administrator-only regardless of grants. The database must preserve exactly one administrator and prevent self-escalation.
 
 Source: [ASH master specification](MASTER_SPECIFICATION.md).
 
