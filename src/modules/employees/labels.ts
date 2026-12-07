@@ -27,3 +27,26 @@ export const permissionLabels: Record<string, string> = {
   "commissions.manage": "إدارة العمولات",
   "audit.read": "عرض سجل الصلاحيات",
 };
+
+export const permissionGroupLabels: Record<string, string> = {
+  sales: "المبيعات",
+  shifts: "الورديات",
+  customers: "العملاء",
+  repairs: "الصيانة",
+  inventory: "المخزون",
+  purchasing: "المشتريات",
+  finance: "الحسابات",
+  reports: "التقارير",
+  commissions: "العمولات",
+  audit: "المراجعة",
+};
+
+export function permissionGroup(code: string) {
+  return code.split(".")[0] ?? code;
+}
+
+export const roleTones = {
+  admin: "accent",
+  cashier: "info",
+  technician: "primary",
+} as const;
