@@ -1,7 +1,30 @@
+import { ArrowRight, Mail, MailQuestion } from "lucide-react";
 import Link from "next/link";
-import { AuthForm } from "@/components/auth-form";
+import { AuthForm, Field } from "@/components/auth-form";
+import type { StatusTone } from "@/components/ui/status-message";
 import { Input } from "@/components/ui/input";
 import { requestRecovery } from "@/modules/auth/actions";
+
+const messages: Record<string, { text: string; tone: StatusTone }> = {
+  sent: {
+    text: "لو البريد مرتبط بحساب، هيوصلك رابط الاسترجاع. افتحه من نفس المتصفح.",
+    tone: "success",
+  },
+  invalid: { text: "اكتب بريد إلكتروني صحيح.", tone: "error" },
+  expired: { text: "رابط الاسترجاع غير صالح. اطلب رابط جديد.", tone: "error" },
+  browser: {
+    text: "اطلب رابط استرجاع جديد وافتحه في نفس المتصفح اللي طلبت منه الرابط.",
+    tone: "info",
+  },
+  "rate-limited": {
+    text: "تم الوصول لحد رسائل الاسترجاع. استنى شوية قبل ما تطلب رابط جديد.",
+    tone: "info",
+  },
+  unavailable: {
+    text: "استرجاع كلمة المرور غير متاح حالياً. تواصل مع المدير.",
+    tone: "info",
+  },
+};
 
 export default async function RecoverPage({
   searchParams,
@@ -9,43 +32,38 @@ export default async function RecoverPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { status } = await searchParams;
-  const message =
-    status === "sent"
-      ? "لو البريد مرتبط بحساب، هيوصلك رابط الاسترجاع. افتحه من نفس المتصفح."
-      : status === "invalid"
-        ? "اكتب بريد إلكتروني صحيح."
-        : status === "expired"
-          ? "رابط الاسترجاع غير صالح. اطلب رابط جديد."
-          : status === "browser"
-            ? "اطلب رابط استرجاع جديد وافتحه في نفس المتصفح اللي طلبت منه الرابط."
-            : status === "rate-limited"
-              ? "تم الوصول لحد رسائل الاسترجاع. استنى شوية قبل ما تطلب رابط جديد."
-              : status === "unavailable"
-                ? "استرجاع كلمة المرور غير متاح حالياً. تواصل مع المدير."
-                : undefined;
   return (
     <AuthForm
       action={requestRecovery}
+      icon={MailQuestion}
       title="استرجاع كلمة المرور"
+      description="هنبعتلك رابط على بريدك تغير بيه كلمة المرور."
       submit="إرسال رابط الاسترجاع"
-      message={message}
+      message={
+        status && Object.hasOwn(messages, status) ? messages[status] : undefined
+      }
       footer={
-        <Link className="text-primary underline" href="/login">
+        <Link
+          className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline"
+          href="/login"
+        >
+          <ArrowRight aria-hidden className="size-4" />
           العودة لتسجيل الدخول
         </Link>
       }
     >
-      <label className="grid gap-2">
-        البريد الإلكتروني
+      <Field label="البريد الإلكتروني" icon={Mail}>
         <Input
           name="email"
           type="email"
           dir="ltr"
           autoComplete="email"
+          placeholder="name@example.com"
+          className="pr-10"
           maxLength={254}
           required
         />
-      </label>
+      </Field>
     </AuthForm>
   );
 }
