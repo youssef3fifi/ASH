@@ -17,7 +17,12 @@ export default async function WorkspaceLayout({
         name={employee.display_name}
         role={roleLabels[employee.role]}
         access={{
+          pos: permissions.has("sales.checkout"),
+          sales:
+            permissions.has("sales.read_own") ||
+            permissions.has("sales.read_others"),
           purchasing: permissions.has("purchasing.manage"),
+          funds: permissions.has("finance.manage"),
           employees: employee.role === "admin",
         }}
       />

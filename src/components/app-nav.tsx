@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  Banknote,
   House,
   KeyRound,
   LogOut,
   Menu,
+  ReceiptText,
+  ScanBarcode,
   ShieldCheck,
   ShoppingCart,
   UsersRound,
@@ -26,11 +29,23 @@ type NavItem = {
 };
 
 /** Which sections the signed-in employee may open. Decided on the server. */
-export type NavAccess = { purchasing: boolean; employees: boolean };
+export type NavAccess = {
+  pos: boolean;
+  sales: boolean;
+  purchasing: boolean;
+  funds: boolean;
+  employees: boolean;
+};
 
 function sections(access: NavAccess): NavItem[] {
   return [
     { href: "/workspace", label: "الرئيسية", icon: House },
+    ...(access.pos
+      ? [{ href: "/workspace/pos", label: "البيع", icon: ScanBarcode }]
+      : []),
+    ...(access.sales
+      ? [{ href: "/workspace/sales", label: "الفواتير", icon: ReceiptText }]
+      : []),
     { href: "/workspace/inventory", label: "المخزون", icon: Warehouse },
     ...(access.purchasing
       ? [
@@ -40,6 +55,9 @@ function sections(access: NavAccess): NavItem[] {
             icon: ShoppingCart,
           },
         ]
+      : []),
+    ...(access.funds
+      ? [{ href: "/workspace/funds", label: "الخزنة", icon: Banknote }]
       : []),
     ...(access.employees
       ? [{ href: "/workspace/employees", label: "الموظفين", icon: UsersRound }]
