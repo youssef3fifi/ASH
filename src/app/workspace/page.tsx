@@ -4,6 +4,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ShieldCheck,
+  ShoppingCart,
   UsersRound,
   Warehouse,
 } from "lucide-react";
@@ -93,6 +94,17 @@ export default async function WorkspacePage() {
       icon: Warehouse,
       tone: "bg-info-soft text-info",
     },
+    ...(granted.some((permission) => permission.code === "purchasing.manage")
+      ? [
+          {
+            href: "/workspace/purchasing",
+            title: "المشتريات والموردين",
+            text: "فواتير الشراء واستلام البضاعة ومديونيات الموردين والمرتجعات.",
+            icon: ShoppingCart,
+            tone: "bg-primary-soft text-primary",
+          },
+        ]
+      : []),
     {
       href: "/update-password",
       title: "تغيير كلمة المرور",
