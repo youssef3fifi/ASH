@@ -40,7 +40,7 @@ export default async function PurchaseOrderPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const order = requireData(
     await supabase
@@ -94,7 +94,6 @@ export default async function PurchaseOrderPage({
       title={`أمر شراء ${order.number}`}
       description={`${order.suppliers?.name ?? ""} — ${formatDateTime(order.created_at)}`}
       icon={ClipboardList}
-      user={user}
       back={{ href: "/workspace/purchasing/orders", label: "أوامر الشراء" }}
     >
       {message && (

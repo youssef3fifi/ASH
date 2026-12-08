@@ -32,8 +32,7 @@ export default async function LoginPage({
     <AuthForm
       action={signIn}
       icon={LogIn}
-      title="تسجيل دخول الموظفين"
-      description="ادخل ببريدك وكلمة المرور اللي اداهالك المدير."
+      title="تسجيل الدخول"
       submit="تسجيل الدخول"
       message={
         status && Object.hasOwn(messages, status) ? messages[status] : undefined

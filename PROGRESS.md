@@ -2,6 +2,8 @@
 
 **Checkpoint · 8 December 2026 (Cairo).** Phases 1 to 3 are merged. Phase 4 (purchasing and suppliers) is implemented on branch `phase-4-purchasing-and-suppliers`, applied on development and its database acceptance test passed. The Phase 3 and Phase 4 screens have not yet been clicked through live.
 
+**Simpler screens · 8 December 2026.** On branch `ux-simplification` (from the Phase 4 commit), uncommitted: a menu bar on every signed-in page, section tabs, a new home screen, item and supplier pages split into tabs, and shorter forms with «تفاصيل أكثر». No business rule, permission or database change. Type checking, lint, 39 unit tests and the production build passed, and ASH's signed-in screens were checked on desktop and phone width. Every future screen follows the [simple screens guideline](docs/UX_GUIDELINES.md).
+
 ## What the next agent inherits
 
 | Work | Last verified state |

@@ -19,7 +19,7 @@ export default async function NewPurchaseInvoicePage({
 }: {
   searchParams: Promise<{ order?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const [{ suppliers, balances }, products, units] = await Promise.all([
     loadSuppliers(supabase),
@@ -82,9 +82,8 @@ export default async function NewPurchaseInvoicePage({
   return (
     <WorkspaceShell
       title={order ? `استلام من أمر ${order.number}` : "فاتورة شراء جديدة"}
-      description="كل دفعة بضاعة بتتسجل بفاتورة لوحدها، وبتدخل المخزون فوراً. عدّل الكميات للي وصل فعلاً."
+      description="البضاعة بتدخل المخزون أول ما تحفظ."
       icon={FilePlus2}
-      user={user}
       back={{
         href: order
           ? `/workspace/purchasing/orders/${order.id}`

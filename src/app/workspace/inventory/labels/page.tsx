@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import { BarcodeSvg } from "@/modules/inventory/barcode-svg";
 import { formatMoney } from "@/modules/inventory/labels";
@@ -163,13 +163,7 @@ export default async function LabelsPage({
     : [];
 
   return (
-    <WorkspaceShell
-      title="طباعة الباركود"
-      description="اختار الأصناف وعدد الملصقات ومقاس الورق، وبعدين اطبع على طابعة الباركود."
-      icon={BarcodeIcon}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
-    >
+    <WorkspaceShell title="طباعة الباركود" icon={BarcodeIcon}>
       <style>{`@page { size: ${width}mm ${height}mm; margin: 0; }`}</style>
       <form className="mb-6 grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm print:hidden">
         {selected.map((id) => (

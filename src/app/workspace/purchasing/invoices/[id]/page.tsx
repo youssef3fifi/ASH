@@ -133,7 +133,7 @@ export default async function PurchaseInvoicePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const invoice = requireData(
     await supabase
@@ -251,7 +251,6 @@ export default async function PurchaseInvoicePage({
           : (invoice.supplier_label ?? "بدون مورد مسجل")
       }
       icon={ReceiptText}
-      user={user}
       back={{
         href: invoice.supplier_id
           ? `/workspace/purchasing/suppliers/${invoice.supplier_id}`
@@ -295,20 +294,13 @@ export default async function PurchaseInvoicePage({
 
       {purchase && (
         <div className="mb-6 overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-          <table className="w-full min-w-[48rem] text-sm">
+          <table className="w-full min-w-[32rem] text-sm">
             <thead className="bg-surface text-muted-foreground">
               <tr>
                 <th className="p-3 text-start font-bold">الصنف</th>
                 <th className="p-3 text-start font-bold">الكمية</th>
                 <th className="p-3 text-start font-bold">السعر</th>
-                <th className="p-3 text-start font-bold">خصم</th>
-                <th className="p-3 text-start font-bold">الصافي</th>
-                <th className="p-3 text-start font-bold">
-                  تكلفة الوحدة الأساسية
-                </th>
-                <th className="p-3 text-start font-bold">
-                  باقي منها في المخزن
-                </th>
+                <th className="p-3 text-start font-bold">الإجمالي</th>
               </tr>
             </thead>
             <tbody>
@@ -323,31 +315,26 @@ export default async function PurchaseInvoicePage({
                       >
                         {productTitle(line.products)}
                       </Link>
-                      <span
-                        className="ms-2 font-mono text-xs text-muted-foreground"
-                        dir="ltr"
-                      >
-                        {line.products.sku}
-                      </span>
                     </td>
                     <td className="p-3">
                       {formatQuantity(line.quantity)} {line.units.name}
+                      <span className="block text-xs text-muted-foreground">
+                        باقي في المخزن {formatQuantity(stock?.available)}
+                        {stock?.damaged
+                          ? ` + ${formatQuantity(stock.damaged)} تالف`
+                          : ""}
+                      </span>
                     </td>
-                    <td className="p-3">{formatMoney(line.unit_price)}</td>
                     <td className="p-3">
-                      {Number(line.line_discount)
-                        ? formatMoney(line.line_discount)
-                        : "—"}
+                      {formatMoney(line.unit_price)}
+                      {Number(line.line_discount) > 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                          خصم {formatMoney(line.line_discount)}
+                        </span>
+                      )}
                     </td>
                     <td className="p-3 font-bold">
                       {formatMoney(line.net_amount)}
-                    </td>
-                    <td className="p-3">{formatMoney(line.unit_cost)}</td>
-                    <td className="p-3">
-                      {formatQuantity(stock?.available)}
-                      {stock?.damaged
-                        ? ` + ${formatQuantity(stock.damaged)} تالف`
-                        : ""}
                     </td>
                   </tr>
                 );
@@ -536,7 +523,7 @@ export default async function PurchaseInvoicePage({
               aria-hidden
               className="me-2 inline size-5 text-primary"
             />
-            مرتجع للمورد (سليم أو تالف أو ضمان)
+            مرتجع للمورد
           </summary>
           <form action={returnPurchase} className="mt-4 grid gap-4">
             <input type="hidden" name="invoice_id" value={invoice.id} />
@@ -647,9 +634,8 @@ export default async function PurchaseInvoicePage({
             <input type="hidden" name="invoice_id" value={invoice.id} />
             <input type="hidden" name="key" value={crypto.randomUUID()} />
             <p className="text-sm text-muted-foreground">
-              رقم فاتورة المورد والتاريخ والملاحظات بيتصححوا في أي وقت. الكميات
-              والأسعار والخصم والنقل بيتصححوا بس لو الفاتورة آجل ومحدش لمس
-              بضاعتها ومفيش عليها مرتجع. النسخة القديمة بتتحفظ.
+              الكميات والأسعار بتتصحح بس لو الفاتورة آجل ومفيش حاجة اتباعت أو
+              رجعت منها. النسخة القديمة بتتحفظ.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="رقم فاتورة المورد">

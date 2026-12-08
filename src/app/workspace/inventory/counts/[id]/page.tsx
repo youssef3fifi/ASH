@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import {
   approveCount,
@@ -120,8 +120,7 @@ export default async function CountPage({
         </span>
       }
       icon={ClipboardCheck}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory/counts", label: "كل عمليات الجرد" }}
+      back={{ href: "/workspace/inventory/counts", label: "الجرد" }}
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">

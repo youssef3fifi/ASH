@@ -1,9 +1,3 @@
-import {
-  ClipboardList,
-  PackageSearch,
-  ShieldCheck,
-  Wrench,
-} from "lucide-react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { SubmitButton } from "@/components/submit-button";
@@ -11,13 +5,6 @@ import { buttonClass } from "@/components/ui/button";
 import { StatusMessage, type StatusTone } from "@/components/ui/status-message";
 
 export const submitClass = buttonClass("primary");
-
-const highlights = [
-  { icon: PackageSearch, text: "مخزون قطع الغيار في مكان واحد" },
-  { icon: Wrench, text: "متابعة طلبات الصيانة في الورشة وعند العميل" },
-  { icon: ClipboardList, text: "ورديات وفواتير الكاشير بوضوح" },
-  { icon: ShieldCheck, text: "كل موظف بصلاحياته بس" },
-];
 
 export function AuthForm({
   action,
@@ -46,19 +33,6 @@ export function AuthForm({
           <p className="text-3xl leading-snug font-extrabold">
             شغل المحل والورشة كله في نظام واحد
           </p>
-          <ul className="mt-8 grid gap-4">
-            {highlights.map(({ icon: ItemIcon, text }) => (
-              <li key={text} className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="inline-flex size-10 items-center justify-center rounded-xl bg-white/12 ring-1 ring-white/20"
-                >
-                  <ItemIcon className="size-5" />
-                </span>
-                <span className="text-white/90">{text}</span>
-              </li>
-            ))}
-          </ul>
         </div>
         <p className="text-sm text-white/60">للموظفين فقط</p>
         <span

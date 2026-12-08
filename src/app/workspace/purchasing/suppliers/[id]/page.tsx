@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { PageTabs, pickTab } from "@/components/page-tabs";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { formatMoney } from "@/modules/inventory/labels";
@@ -75,9 +76,14 @@ export default async function SupplierPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    from?: string;
+    to?: string;
+    tab?: string;
+  }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const today = cairoToday();
   const to = datePattern.test(query.to ?? "") ? query.to! : today;
@@ -159,14 +165,21 @@ export default async function SupplierPage({
     Number(start?.credit ?? 0),
   );
   const message = purchasingMessage(query.status);
+  const tabs = [
+    { value: "account", label: "الحساب" },
+    { value: "details", label: "بيانات المورد" },
+  ];
+  const tab = pickTab(
+    query.tab,
+    tabs.map((entry) => entry.value),
+  );
 
   return (
     <WorkspaceShell
       title={supplier.name}
-      description={supplier.company ?? "بيانات المورد وكشف الحساب."}
+      description={supplier.company ?? undefined}
       icon={Truck}
-      user={user}
-      back={{ href: "/workspace/purchasing/suppliers", label: "كل الموردين" }}
+      back={{ href: "/workspace/purchasing/suppliers", label: "الموردين" }}
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
@@ -192,7 +205,14 @@ export default async function SupplierPage({
         </div>
       </dl>
 
-      {(unpaid.data ?? []).length > 0 && (
+      <PageTabs
+        tabs={tabs}
+        active={tab}
+        basePath={`/workspace/purchasing/suppliers/${supplier.id}`}
+        label="أقسام المورد"
+      />
+
+      {tab === "account" && (unpaid.data ?? []).length > 0 && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
           <h2 className="mb-3 text-lg font-bold">فواتير آجل لسه متدفعتش</h2>
           <ul className="grid gap-2">
@@ -215,205 +235,212 @@ export default async function SupplierPage({
         </section>
       )}
 
-      <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <FileText aria-hidden className="size-5 text-primary" />
-          كشف حساب المورد
-        </h2>
-        <form className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label="من">
-            <Input type="date" name="from" defaultValue={from} max={today} />
-          </Field>
-          <Field label="إلى">
-            <Input type="date" name="to" defaultValue={to} max={today} />
-          </Field>
-          <button className={buttonClass("secondary")}>عرض</button>
-        </form>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-sm">
-            <thead className="bg-surface text-muted-foreground">
-              <tr>
-                <th className="p-2 text-start font-bold">التاريخ</th>
-                <th className="p-2 text-start font-bold">البيان</th>
-                <th className="p-2 text-start font-bold">المستند</th>
-                <th className="p-2 text-start font-bold">علينا</th>
-                <th className="p-2 text-start font-bold">رصيدنا عنده</th>
-                <th className="p-2 text-start font-bold">فلوس</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-border bg-surface/50">
-                <td className="p-2">{formatDate(from)}</td>
-                <td className="p-2 font-bold" colSpan={2}>
-                  الرصيد في بداية الفترة
-                </td>
-                <td className="p-2 font-bold">{formatMoney(start?.payable)}</td>
-                <td className="p-2 font-bold">{formatMoney(start?.credit)}</td>
-                <td className="p-2" />
-              </tr>
-              {rows.map((row) => {
-                const document = row.document_id
-                  ? documents.get(row.document_id)
-                  : undefined;
-                return (
-                  <tr key={row.id} className="border-t border-border">
-                    <td className="p-2">{formatDateTime(row.occurred_at)}</td>
-                    <td className="p-2">
-                      {ledgerKindLabels[row.kind] ?? row.kind}
-                      {row.note && (
-                        <span className="block text-xs text-muted-foreground">
-                          {row.note}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      {document ? (
-                        <Link
-                          href={document.href}
-                          className="text-primary hover:underline"
-                          dir="ltr"
-                        >
-                          {document.number}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="p-2">
-                      {formatMoney(row.payable)}
-                      {Number(row.payable_change) !== 0 && (
-                        <span
-                          className="block text-xs text-muted-foreground"
-                          dir="ltr"
-                        >
-                          {Number(row.payable_change) > 0 ? "+" : ""}
-                          {formatMoney(row.payable_change)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      {formatMoney(row.credit)}
-                      {Number(row.credit_change) !== 0 && (
-                        <span
-                          className="block text-xs text-muted-foreground"
-                          dir="ltr"
-                        >
-                          {Number(row.credit_change) > 0 ? "+" : ""}
-                          {formatMoney(row.credit_change)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      {Number(row.money) > 0
-                        ? `دفعنا ${formatMoney(row.money)}`
-                        : Number(row.money) < 0
-                          ? `رجعلنا ${formatMoney(-row.money)}`
-                          : "—"}
+      {tab === "account" && (
+        <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
+            <FileText aria-hidden className="size-5 text-primary" />
+            كشف حساب المورد
+          </h2>
+          <form className="mb-4 flex flex-wrap items-end gap-3">
+            <Field label="من">
+              <Input type="date" name="from" defaultValue={from} max={today} />
+            </Field>
+            <Field label="إلى">
+              <Input type="date" name="to" defaultValue={to} max={today} />
+            </Field>
+            <button className={buttonClass("secondary")}>عرض</button>
+          </form>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead className="bg-surface text-muted-foreground">
+                <tr>
+                  <th className="p-2 text-start font-bold">التاريخ</th>
+                  <th className="p-2 text-start font-bold">البيان</th>
+                  <th className="p-2 text-start font-bold">المستند</th>
+                  <th className="p-2 text-start font-bold">علينا</th>
+                  <th className="p-2 text-start font-bold">رصيدنا عنده</th>
+                  <th className="p-2 text-start font-bold">فلوس</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-border bg-surface/50">
+                  <td className="p-2">{formatDate(from)}</td>
+                  <td className="p-2 font-bold" colSpan={2}>
+                    الرصيد في بداية الفترة
+                  </td>
+                  <td className="p-2 font-bold">
+                    {formatMoney(start?.payable)}
+                  </td>
+                  <td className="p-2 font-bold">
+                    {formatMoney(start?.credit)}
+                  </td>
+                  <td className="p-2" />
+                </tr>
+                {rows.map((row) => {
+                  const document = row.document_id
+                    ? documents.get(row.document_id)
+                    : undefined;
+                  return (
+                    <tr key={row.id} className="border-t border-border">
+                      <td className="p-2">{formatDateTime(row.occurred_at)}</td>
+                      <td className="p-2">
+                        {ledgerKindLabels[row.kind] ?? row.kind}
+                        {row.note && (
+                          <span className="block text-xs text-muted-foreground">
+                            {row.note}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {document ? (
+                          <Link
+                            href={document.href}
+                            className="text-primary hover:underline"
+                            dir="ltr"
+                          >
+                            {document.number}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {formatMoney(row.payable)}
+                        {Number(row.payable_change) !== 0 && (
+                          <span
+                            className="block text-xs text-muted-foreground"
+                            dir="ltr"
+                          >
+                            {Number(row.payable_change) > 0 ? "+" : ""}
+                            {formatMoney(row.payable_change)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {formatMoney(row.credit)}
+                        {Number(row.credit_change) !== 0 && (
+                          <span
+                            className="block text-xs text-muted-foreground"
+                            dir="ltr"
+                          >
+                            {Number(row.credit_change) > 0 ? "+" : ""}
+                            {formatMoney(row.credit_change)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {Number(row.money) > 0
+                          ? `دفعنا ${formatMoney(row.money)}`
+                          : Number(row.money) < 0
+                            ? `رجعلنا ${formatMoney(-row.money)}`
+                            : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!rows.length && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="p-4 text-center text-muted-foreground"
+                    >
+                      مفيش حركات في الفترة دي.
                     </td>
                   </tr>
-                );
-              })}
-              {!rows.length && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="p-4 text-center text-muted-foreground"
-                  >
-                    مفيش حركات في الفترة دي.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {tab === "details" && (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <form
+            action={saveSupplier}
+            className="grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm"
+          >
+            <input type="hidden" name="id" value={supplier.id} />
+            <h2 className="text-lg font-bold">بيانات المورد</h2>
+            <Field label="الاسم">
+              <Input
+                name="name"
+                required
+                maxLength={120}
+                defaultValue={supplier.name}
+              />
+            </Field>
+            <Field label="الشركة">
+              <Input
+                name="company"
+                maxLength={120}
+                defaultValue={supplier.company ?? ""}
+              />
+            </Field>
+            <Field label="الموبايل">
+              <Input
+                name="phone"
+                inputMode="tel"
+                dir="ltr"
+                defaultValue={supplier.phone ?? ""}
+              />
+            </Field>
+            <Field label="العنوان">
+              <Input
+                name="address"
+                maxLength={300}
+                defaultValue={supplier.address ?? ""}
+              />
+            </Field>
+            <Field label="ملاحظات">
+              <textarea
+                name="notes"
+                maxLength={1000}
+                rows={2}
+                defaultValue={supplier.notes ?? ""}
+                className="rounded-lg border border-input bg-background p-2"
+              />
+            </Field>
+            <Field label="الحالة">
+              <Select name="active" defaultValue={String(supplier.active)}>
+                <option value="true">نشط</option>
+                <option value="false">موقوف</option>
+              </Select>
+            </Field>
+            <SubmitButton className="justify-self-start">
+              <Save aria-hidden />
+              حفظ التعديلات
+            </SubmitButton>
+          </form>
+
+          <form
+            action={recordSupplierOpening}
+            className="grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm"
+          >
+            <input type="hidden" name="supplier_id" value={supplier.id} />
+            <input type="hidden" name="key" value={crypto.randomUUID()} />
+            <h2 className="text-lg font-bold">رصيد افتتاحي</h2>
+            <p className="text-sm text-muted-foreground">
+              اللي كان عليك أو ليك عند المورد قبل ما نبدأ النظام.
+            </p>
+            <Field label="النوع">
+              <Select name="kind" defaultValue="payable">
+                <option value="payable">علينا للمورد</option>
+                <option value="credit">لينا رصيد عند المورد</option>
+              </Select>
+            </Field>
+            <Field label="المبلغ">
+              <Input name="amount" inputMode="decimal" required />
+            </Field>
+            <Field label="ملاحظة (اختياري)">
+              <Input name="note" maxLength={500} />
+            </Field>
+            <SubmitButton className="justify-self-start">
+              تسجيل الرصيد
+            </SubmitButton>
+          </form>
         </div>
-      </section>
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <form
-          action={saveSupplier}
-          className="grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm"
-        >
-          <input type="hidden" name="id" value={supplier.id} />
-          <h2 className="text-lg font-bold">بيانات المورد</h2>
-          <Field label="الاسم">
-            <Input
-              name="name"
-              required
-              maxLength={120}
-              defaultValue={supplier.name}
-            />
-          </Field>
-          <Field label="الشركة">
-            <Input
-              name="company"
-              maxLength={120}
-              defaultValue={supplier.company ?? ""}
-            />
-          </Field>
-          <Field label="الموبايل">
-            <Input
-              name="phone"
-              inputMode="tel"
-              dir="ltr"
-              defaultValue={supplier.phone ?? ""}
-            />
-          </Field>
-          <Field label="العنوان">
-            <Input
-              name="address"
-              maxLength={300}
-              defaultValue={supplier.address ?? ""}
-            />
-          </Field>
-          <Field label="ملاحظات">
-            <textarea
-              name="notes"
-              maxLength={1000}
-              rows={2}
-              defaultValue={supplier.notes ?? ""}
-              className="rounded-lg border border-input bg-background p-2"
-            />
-          </Field>
-          <Field label="الحالة">
-            <Select name="active" defaultValue={String(supplier.active)}>
-              <option value="true">نشط</option>
-              <option value="false">موقوف</option>
-            </Select>
-          </Field>
-          <SubmitButton className="justify-self-start">
-            <Save aria-hidden />
-            حفظ التعديلات
-          </SubmitButton>
-        </form>
-
-        <form
-          action={recordSupplierOpening}
-          className="grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm"
-        >
-          <input type="hidden" name="supplier_id" value={supplier.id} />
-          <input type="hidden" name="key" value={crypto.randomUUID()} />
-          <h2 className="text-lg font-bold">رصيد افتتاحي</h2>
-          <p className="text-sm text-muted-foreground">
-            لو كان عليك فلوس للمورد أو ليك رصيد عنده قبل بداية النظام. الرصيد
-            اللي عليك بيتسجل كفاتورة آجل بتدفعها عادي.
-          </p>
-          <Field label="النوع">
-            <Select name="kind" defaultValue="payable">
-              <option value="payable">علينا للمورد</option>
-              <option value="credit">لينا رصيد عند المورد</option>
-            </Select>
-          </Field>
-          <Field label="المبلغ">
-            <Input name="amount" inputMode="decimal" required />
-          </Field>
-          <Field label="ملاحظة (اختياري)">
-            <Input name="note" maxLength={500} />
-          </Field>
-          <SubmitButton className="justify-self-start">
-            تسجيل الرصيد
-          </SubmitButton>
-        </form>
-      </div>
+      )}
       {!supplier.active && (
         <Badge tone="danger" className="mt-4">
           المورد موقوف

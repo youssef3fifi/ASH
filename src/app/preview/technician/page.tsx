@@ -3,7 +3,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 
 export default function TechnicianPreviewPage() {
   return (
-    <WorkspaceShell title="طلبات الصيانة" icon={Wrench}>
+    <WorkspaceShell title="طلبات الصيانة" icon={Wrench} standalone>
       <div className="flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-dashed border-primary/30 bg-card px-5 py-12 text-center text-muted-foreground">
         <span
           aria-hidden

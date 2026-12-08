@@ -2,7 +2,7 @@ import { PackagePlus } from "lucide-react";
 import { redirect } from "next/navigation";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import { inventoryMessage } from "@/modules/inventory/labels";
 import { ProductForm } from "@/modules/inventory/product-form";
@@ -27,10 +27,8 @@ export default async function NewProductPage({
   return (
     <WorkspaceShell
       title="صنف جديد"
-      description="سجل الصنف وأسعاره. الرصيد بيتسجل بعد الحفظ من صفحة الصنف."
       icon={PackagePlus}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
+      back={{ href: "/workspace/inventory", label: "الأصناف" }}
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">

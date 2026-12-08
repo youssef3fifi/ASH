@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type EmployeeRole = "admin" | "cashier" | "technician";
@@ -10,7 +11,10 @@ export const roleLabels: Record<EmployeeRole, string> = {
   technician: "الفني",
 };
 
-export async function employeeSession(writableCookies = false) {
+/** Cached per request, so the layout and the page share one lookup. */
+export const employeeSession = cache(async function employeeSession(
+  writableCookies = false,
+) {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
     return { supabase: null, employee: null };
   }
@@ -33,7 +37,7 @@ export async function employeeSession(writableCookies = false) {
   if (error)
     throw new Error("Unable to read employee access", { cause: error });
   return { supabase, employee };
-}
+});
 
 /**
  * After an administrator sets a temporary password, every protected page sends

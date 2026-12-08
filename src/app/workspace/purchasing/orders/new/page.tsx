@@ -9,7 +9,7 @@ import {
 import { requirePurchasing } from "@/modules/purchasing/session";
 
 export default async function NewPurchaseOrderPage() {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const [{ suppliers }, products] = await Promise.all([
     loadSuppliers(supabase),
     loadPickerProducts(supabase),
@@ -17,9 +17,8 @@ export default async function NewPurchaseOrderPage() {
   return (
     <WorkspaceShell
       title="أمر شراء جديد"
-      description="الأمر مبيدخلش مخزون ولا بيعمل مديونية. البضاعة بتدخل لما تسجل فاتورة الاستلام."
+      description="الأمر مبيدخلش مخزون. البضاعة بتدخل لما تسجل فاتورة الاستلام."
       icon={ClipboardList}
-      user={user}
       back={{ href: "/workspace/purchasing/orders", label: "أوامر الشراء" }}
     >
       <PurchaseOrderForm

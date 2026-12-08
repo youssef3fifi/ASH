@@ -1,5 +1,6 @@
 import { Save, Truck } from "lucide-react";
 import Link from "next/link";
+import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ export default async function SuppliersPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const { suppliers, balances } = await loadSuppliers(supabase);
   const q = params.q?.trim().toLowerCase();
@@ -28,13 +29,7 @@ export default async function SuppliersPage({
   const message = purchasingMessage(params.status);
 
   return (
-    <WorkspaceShell
-      title="الموردين"
-      description="بيانات الموردين وأرصدتهم: علينا كام، ولينا رصيد عندهم كام."
-      icon={Truck}
-      user={user}
-      back={{ href: "/workspace/purchasing", label: "العودة للمشتريات" }}
-    >
+    <WorkspaceShell title="الموردين" icon={Truck}>
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
           {message.text}
@@ -73,7 +68,7 @@ export default async function SuppliersPage({
                           {supplier.name}
                         </Link>
                         {supplier.company && (
-                          <span className="ms-2 text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {supplier.company}
                           </span>
                         )}
@@ -120,29 +115,33 @@ export default async function SuppliersPage({
             <Input name="name" required maxLength={120} />
           </label>
           <label className="grid gap-1.5">
-            <span className="text-sm font-bold">الشركة (اختياري)</span>
-            <Input name="company" maxLength={120} />
-          </label>
-          <label className="grid gap-1.5">
             <span className="text-sm font-bold">الموبايل</span>
             <Input name="phone" inputMode="tel" dir="ltr" />
             <span className="text-xs text-muted-foreground">
               لازم لو هتشتري منه آجل.
             </span>
           </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold">العنوان (اختياري)</span>
-            <Input name="address" maxLength={300} />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold">ملاحظات (اختياري)</span>
-            <textarea
-              name="notes"
-              maxLength={1000}
-              rows={2}
-              className="rounded-lg border border-input bg-background p-2"
-            />
-          </label>
+          <MoreDetails>
+            <div className="grid gap-3">
+              <label className="grid gap-1.5">
+                <span className="text-sm font-bold">الشركة</span>
+                <Input name="company" maxLength={120} />
+              </label>
+              <label className="grid gap-1.5">
+                <span className="text-sm font-bold">العنوان</span>
+                <Input name="address" maxLength={300} />
+              </label>
+              <label className="grid gap-1.5">
+                <span className="text-sm font-bold">ملاحظات</span>
+                <textarea
+                  name="notes"
+                  maxLength={1000}
+                  rows={2}
+                  className="rounded-lg border border-input bg-background p-2"
+                />
+              </label>
+            </div>
+          </MoreDetails>
           <SubmitButton className="justify-self-start">
             <Save aria-hidden />
             حفظ المورد

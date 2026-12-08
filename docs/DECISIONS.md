@@ -21,5 +21,6 @@
 | The cash source is chosen at each supplier payment (shop drawer or owner) | ASH confirmed on 8 December 2026. Owner money is posted as an owner deposit and a payment. | ASH fixes one source. |
 | Purchase returns are valued at the supplier's price after discounts; stock leaves at lot cost | The supplier refunds or credits what it charged; freight paid to stock is not refunded. | ASH reports suppliers refunding freight. |
 | Financial corrections only on unpaid invoices with no returns and untouched stock; otherwise use a return | Keeps sold-stock costs and supplier balances consistent with history. | ASH needs to correct cost after a sale. |
+| Simple screens: a menu bar on every page, section tabs, a home screen of big buttons and today's numbers, and optional fields under «تفاصيل أكثر» | ASH found the app hard to use on 8 December 2026 and confirmed these choices, modelled on the Pet-Planet project. The daily users are ASH plus a cashier and a storekeeper, on desktop and phone. See the [simple screens guideline](UX_GUIDELINES.md). | ASH asks for a different way to move around or a denser layout. |
 
 Hosting plan details, fiscal workflow, hardware and unapproved business policies remain in [open questions](OPEN_QUESTIONS.md).

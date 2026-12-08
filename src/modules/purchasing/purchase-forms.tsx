@@ -2,6 +2,7 @@
 
 import { Plus, Save, Trash2 } from "lucide-react";
 import { useActionState, useId, useState } from "react";
+import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -246,7 +247,7 @@ function LineEditor({
               />
             </Labeled>
             {mode === "invoice" && (
-              <Labeled label="خصم على السطر" className="sm:col-span-1">
+              <Labeled label="خصم" className="sm:col-span-1">
                 <Input
                   inputMode="decimal"
                   value={row.line_discount}
@@ -387,7 +388,7 @@ export function PurchaseInvoiceForm({
       <Message state={state} />
 
       <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-        <h2 className="text-lg font-bold sm:col-span-2">المورد والفاتورة</h2>
+        <h2 className="text-lg font-bold sm:col-span-2">المورد</h2>
         {!order && (
           <div className="flex flex-wrap gap-2 sm:col-span-2" role="radiogroup">
             {[
@@ -461,9 +462,6 @@ export function PurchaseInvoiceForm({
             <Input name="supplier_label" maxLength={120} />
           </Labeled>
         )}
-        <Labeled label="رقم فاتورة المورد (اختياري)">
-          <Input name="supplier_invoice_number" maxLength={60} dir="ltr" />
-        </Labeled>
         <Labeled label="تاريخ الفاتورة">
           <Input
             name="invoice_date"
@@ -485,49 +483,57 @@ export function PurchaseInvoiceForm({
         />
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-3">
-        <h2 className="text-lg font-bold sm:col-span-3">الخصم والنقل</h2>
-        <Labeled label="خصم على الفاتورة كلها">
-          <Input
-            name="discount"
-            inputMode="decimal"
-            value={discount}
-            onChange={(e) => setDiscount(e.target.value)}
-          />
-        </Labeled>
-        <Labeled label="مصاريف نقل">
-          <Input
-            name="transport_cost"
-            inputMode="decimal"
-            value={transport}
-            onChange={(e) => setTransport(e.target.value)}
-          />
-        </Labeled>
-        <Labeled label="مصاريف شحن">
-          <Input
-            name="shipping_cost"
-            inputMode="decimal"
-            value={shipping}
-            onChange={(e) => setShipping(e.target.value)}
-          />
-        </Labeled>
-        <Labeled label="النقل والشحن يتحسبوا إزاي؟" className="sm:col-span-3">
-          <Select name="freight_treatment" defaultValue="inventory">
-            <option value="inventory">
-              يتوزعوا على تكلفة الأصناف (تكلفة الصنف تزيد)
-            </option>
-            <option value="expense">مصروف منفصل (تكلفة الصنف متتغيرش)</option>
-          </Select>
-        </Labeled>
-        <dl className="grid gap-1 rounded-xl bg-surface p-3 text-sm sm:col-span-3 sm:grid-cols-2">
-          <dt className="text-muted-foreground">قيمة الأصناف</dt>
-          <dd className="font-bold">{money.format(totals.items)} ج.م</dd>
-          <dt className="text-muted-foreground">إجمالي الفاتورة للمورد</dt>
-          <dd className="text-lg font-extrabold">
-            {money.format(totals.total)} ج.م
-          </dd>
-        </dl>
-      </section>
+      <dl className="grid gap-1 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm sm:grid-cols-2">
+        <dt className="text-muted-foreground">قيمة الأصناف</dt>
+        <dd className="font-bold">{money.format(totals.items)} ج.م</dd>
+        <dt className="font-bold">إجمالي الفاتورة للمورد</dt>
+        <dd className="text-xl font-extrabold">
+          {money.format(totals.total)} ج.م
+        </dd>
+      </dl>
+
+      <MoreDetails title="خصم أو مصاريف نقل أو رقم فاتورة المورد؟">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Labeled label="خصم على الفاتورة كلها">
+            <Input
+              name="discount"
+              inputMode="decimal"
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+            />
+          </Labeled>
+          <Labeled label="مصاريف نقل">
+            <Input
+              name="transport_cost"
+              inputMode="decimal"
+              value={transport}
+              onChange={(e) => setTransport(e.target.value)}
+            />
+          </Labeled>
+          <Labeled label="مصاريف شحن">
+            <Input
+              name="shipping_cost"
+              inputMode="decimal"
+              value={shipping}
+              onChange={(e) => setShipping(e.target.value)}
+            />
+          </Labeled>
+          <Labeled label="النقل والشحن يتحسبوا إزاي؟" className="sm:col-span-3">
+            <Select name="freight_treatment" defaultValue="inventory">
+              <option value="inventory">
+                يتوزعوا على تكلفة الأصناف (تكلفة الصنف تزيد)
+              </option>
+              <option value="expense">مصروف منفصل (تكلفة الصنف متتغيرش)</option>
+            </Select>
+          </Labeled>
+          <Labeled label="رقم فاتورة المورد">
+            <Input name="supplier_invoice_number" maxLength={60} dir="ltr" />
+          </Labeled>
+          <Labeled label="ملاحظات" className="sm:col-span-2">
+            <Input name="note" maxLength={500} />
+          </Labeled>
+        </div>
+      </MoreDetails>
 
       <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
         <h2 className="text-lg font-bold sm:col-span-2">الدفع</h2>
@@ -562,9 +568,6 @@ export function PurchaseInvoiceForm({
         )}
       </section>
 
-      <Labeled label="ملاحظات (اختياري)">
-        <Input name="note" maxLength={500} />
-      </Labeled>
       <SubmitButton pendingText="جاري التسجيل…" className="justify-self-start">
         <Save aria-hidden />
         تسجيل الفاتورة واستلام البضاعة

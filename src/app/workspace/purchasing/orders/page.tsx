@@ -16,7 +16,7 @@ export default async function PurchaseOrdersPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const orders = requireData(
     await supabase
@@ -40,10 +40,8 @@ export default async function PurchaseOrdersPage({
   return (
     <WorkspaceShell
       title="أوامر الشراء"
-      description="اختياري: اطلب البضاعة من المورد، واستلمها على دفعة أو أكتر، وكل دفعة بفاتورتها."
+      description="اختياري: اطلب البضاعة واستلمها على دفعات."
       icon={ClipboardList}
-      user={user}
-      back={{ href: "/workspace/purchasing", label: "العودة للمشتريات" }}
       actions={
         <Link
           href="/workspace/purchasing/orders/new"

@@ -13,10 +13,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { PageTabs, pickTab } from "@/components/page-tabs";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { BUSINESS_TIME_ZONE } from "@/lib/business-date";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import {
   addBarcode,
@@ -187,9 +188,12 @@ export default async function ProductPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; tab?: string }>;
 }) {
-  const [{ id }, { status }] = await Promise.all([params, searchParams]);
+  const [{ id }, { status, tab: requestedTab }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   if (!isUuid(id)) notFound();
   const { supabase, employee } = await requireEmployee();
   const permissions = await grantedPermissions(supabase, employee);
@@ -289,6 +293,19 @@ export default async function ProductPage({
       ? "الحد الأدنى"
       : (references.priceLists.find((list) => list.id === listId)?.name ?? "");
 
+  const tabs = [
+    { value: "info", label: "البيانات والأسعار" },
+    ...(canManage || canAdjust
+      ? [{ value: "stock", label: "تعديل الرصيد" }]
+      : []),
+    { value: "codes", label: "الباركود والأنواع" },
+    ...(canSeeHistory ? [{ value: "history", label: "السجل" }] : []),
+  ];
+  const tab = pickTab(
+    requestedTab,
+    tabs.map((entry) => entry.value),
+  );
+
   return (
     <WorkspaceShell
       title={productTitle(product)}
@@ -301,9 +318,7 @@ export default async function ProductPage({
           {product.serialized && <Badge tone="info">سيريال</Badge>}
         </span>
       }
-      icon={Package}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
+      back={{ href: "/workspace/inventory", label: "الأصناف" }}
       actions={
         permissions.has("inventory.print_labels") ? (
           <Link
@@ -355,133 +370,180 @@ export default async function ProductPage({
         )}
       </dl>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <PageTabs
+        tabs={tabs}
+        active={tab}
+        basePath={`/workspace/inventory/products/${product.id}`}
+        label="أقسام الصنف"
+      />
+
+      {tab === "info" && (
         <div className="grid gap-6">
-          {(canManage || canAdjust) && (
-            <Panel title="حركة المخزون" icon={Boxes}>
-              <div className="grid gap-3">
-                {canManage && (
-                  <StockForm
-                    title="تسجيل رصيد أول المدة"
-                    action={recordOpeningStock}
-                    product={product}
-                    units={units}
-                    productUnits={productUnits}
-                    submit="تسجيل الرصيد"
-                  >
+          {canManage ? (
+            <ProductForm
+              product={product}
+              units={units}
+              productUnits={productUnits}
+              priceLists={references.priceLists}
+              prices={pricesResult.data ?? []}
+              categories={references.categories}
+              categoryNames={categoryLabels(references.categories)}
+              hasStock={hasStock}
+            />
+          ) : (
+            <Panel title="الأسعار" icon={Package}>
+              <dl className="grid gap-2">
+                {references.priceLists.map((list) => {
+                  const price = pricesResult.data?.find(
+                    (entry) => entry.price_list_id === list.id,
+                  );
+                  return (
+                    <div key={list.id} className="flex justify-between">
+                      <dt>{list.name}</dt>
+                      <dd className="font-bold">
+                        {price
+                          ? `${formatMoney(price.price)} / ${baseUnit}`
+                          : "—"}
+                      </dd>
+                    </div>
+                  );
+                })}
+                <div className="flex justify-between">
+                  <dt>الحد الأدنى</dt>
+                  <dd className="font-bold">
+                    {product.min_price !== null
+                      ? formatMoney(product.min_price)
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+            </Panel>
+          )}
+        </div>
+      )}
+
+      {tab === "stock" && (
+        <div className="grid max-w-2xl gap-6">
+          <Panel title="حركة المخزون" icon={Boxes}>
+            <div className="grid gap-3">
+              {canManage && (
+                <StockForm
+                  title="تسجيل رصيد أول المدة"
+                  action={recordOpeningStock}
+                  product={product}
+                  units={units}
+                  productUnits={productUnits}
+                  submit="تسجيل الرصيد"
+                >
+                  <label className="grid gap-1.5">
+                    <span className="text-sm font-bold">
+                      تكلفة الوحدة المختارة
+                    </span>
+                    <Input name="cost" inputMode="decimal" dir="ltr" required />
+                  </label>
+                  {product.tracks_expiry && (
+                    <label className="grid gap-1.5">
+                      <span className="text-sm font-bold">تاريخ الصلاحية</span>
+                      <Input name="expires_on" type="date" dir="ltr" />
+                    </label>
+                  )}
+                  <p className="text-xs text-muted-foreground sm:col-span-2">
+                    رصيد أول المدة مبيتسجلش كمشتريات ولا بيعمل مديونية لمورد.
+                  </p>
+                </StockForm>
+              )}
+              {canAdjust && (
+                <StockForm
+                  title="تسوية يدوية"
+                  action={adjustStock}
+                  product={product}
+                  units={units}
+                  productUnits={productUnits}
+                  submit="تسجيل التسوية"
+                >
+                  <label className="grid gap-1.5">
+                    <span className="text-sm font-bold">الاتجاه</span>
+                    <Select name="direction" className="min-h-12 w-full">
+                      <option value="out">نقص (خصم من المتاح)</option>
+                      <option value="in">زيادة (إضافة للمتاح)</option>
+                    </Select>
+                  </label>
+                  <label className="grid gap-1.5">
+                    <span className="text-sm font-bold">السبب</span>
+                    <Select name="reason" className="min-h-12 w-full">
+                      {Object.entries(adjustmentReasonLabels).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ),
+                      )}
+                    </Select>
+                  </label>
+                  <label className="grid gap-1.5 sm:col-span-2">
+                    <span className="text-sm font-bold">ملاحظة</span>
+                    <Input name="note" maxLength={500} />
+                  </label>
+                  {showCosts && (
                     <label className="grid gap-1.5">
                       <span className="text-sm font-bold">
-                        تكلفة الوحدة المختارة
+                        تكلفة الوحدة للزيادة (اختياري)
                       </span>
                       <Input
                         name="cost"
                         inputMode="decimal"
                         dir="ltr"
-                        required
+                        placeholder="آخر تكلفة"
                       />
                     </label>
-                    {product.tracks_expiry && (
-                      <label className="grid gap-1.5">
-                        <span className="text-sm font-bold">
-                          تاريخ الصلاحية
-                        </span>
-                        <Input name="expires_on" type="date" dir="ltr" />
-                      </label>
-                    )}
-                    <p className="text-xs text-muted-foreground sm:col-span-2">
-                      رصيد أول المدة مبيتسجلش كمشتريات ولا بيعمل مديونية لمورد.
-                    </p>
-                  </StockForm>
-                )}
-                {canAdjust && (
-                  <StockForm
-                    title="تسوية يدوية"
-                    action={adjustStock}
-                    product={product}
-                    units={units}
-                    productUnits={productUnits}
-                    submit="تسجيل التسوية"
-                  >
-                    <label className="grid gap-1.5">
-                      <span className="text-sm font-bold">الاتجاه</span>
-                      <Select name="direction" className="min-h-12 w-full">
-                        <option value="out">نقص (خصم من المتاح)</option>
-                        <option value="in">زيادة (إضافة للمتاح)</option>
-                      </Select>
-                    </label>
-                    <label className="grid gap-1.5">
-                      <span className="text-sm font-bold">السبب</span>
-                      <Select name="reason" className="min-h-12 w-full">
-                        {Object.entries(adjustmentReasonLabels).map(
-                          ([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ),
-                        )}
-                      </Select>
-                    </label>
-                    <label className="grid gap-1.5 sm:col-span-2">
-                      <span className="text-sm font-bold">ملاحظة</span>
-                      <Input name="note" maxLength={500} />
-                    </label>
-                    {showCosts && (
-                      <label className="grid gap-1.5">
-                        <span className="text-sm font-bold">
-                          تكلفة الوحدة للزيادة (اختياري)
-                        </span>
-                        <Input
-                          name="cost"
-                          inputMode="decimal"
-                          dir="ltr"
-                          placeholder="آخر تكلفة"
-                        />
-                      </label>
-                    )}
-                  </StockForm>
-                )}
-                {canAdjust && (
-                  <StockForm
-                    title="تحويل كمية للتالف"
-                    action={markDamaged}
-                    product={product}
-                    units={units}
-                    productUnits={productUnits}
-                    submit="تحويل للتالف"
-                    danger
-                  >
-                    <label className="grid gap-1.5 sm:col-span-2">
-                      <span className="text-sm font-bold">وصف التلف</span>
-                      <Input name="note" maxLength={500} required />
-                    </label>
-                  </StockForm>
-                )}
-                {canManage && damaged > 0 && (
-                  <StockForm
-                    title="التصرف في التالف"
-                    action={resolveDamaged}
-                    product={product}
-                    units={units}
-                    productUnits={productUnits}
-                    submit="تسجيل القرار"
-                  >
-                    <label className="grid gap-1.5">
-                      <span className="text-sm font-bold">القرار</span>
-                      <Select name="resolution" className="min-h-12 w-full">
-                        <option value="write_off">إعدام (خروج نهائي)</option>
-                        <option value="restore">رجوعه للمتاح (طلع سليم)</option>
-                      </Select>
-                    </label>
-                    <label className="grid gap-1.5">
-                      <span className="text-sm font-bold">ملاحظة</span>
-                      <Input name="note" maxLength={500} required />
-                    </label>
-                  </StockForm>
-                )}
-              </div>
-            </Panel>
-          )}
+                  )}
+                </StockForm>
+              )}
+              {canAdjust && (
+                <StockForm
+                  title="تحويل كمية للتالف"
+                  action={markDamaged}
+                  product={product}
+                  units={units}
+                  productUnits={productUnits}
+                  submit="تحويل للتالف"
+                  danger
+                >
+                  <label className="grid gap-1.5 sm:col-span-2">
+                    <span className="text-sm font-bold">وصف التلف</span>
+                    <Input name="note" maxLength={500} required />
+                  </label>
+                </StockForm>
+              )}
+              {canManage && damaged > 0 && (
+                <StockForm
+                  title="التصرف في التالف"
+                  action={resolveDamaged}
+                  product={product}
+                  units={units}
+                  productUnits={productUnits}
+                  submit="تسجيل القرار"
+                >
+                  <label className="grid gap-1.5">
+                    <span className="text-sm font-bold">القرار</span>
+                    <Select name="resolution" className="min-h-12 w-full">
+                      <option value="write_off">إعدام (خروج نهائي)</option>
+                      <option value="restore">رجوعه للمتاح (طلع سليم)</option>
+                    </Select>
+                  </label>
+                  <label className="grid gap-1.5">
+                    <span className="text-sm font-bold">ملاحظة</span>
+                    <Input name="note" maxLength={500} required />
+                  </label>
+                </StockForm>
+              )}
+            </div>
+          </Panel>
+        </div>
+      )}
 
+      {tab === "codes" && (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel title="الباركود" icon={BarcodeIcon}>
             <ul className="mb-4 grid gap-2">
               {(barcodesResult.data ?? []).map((barcode) => (
@@ -621,83 +683,70 @@ export default async function ProductPage({
             )}
           </Panel>
         </div>
+      )}
 
+      {tab === "history" && (
         <div className="grid gap-6">
-          {canManage ? (
-            <ProductForm
-              product={product}
-              units={units}
-              productUnits={productUnits}
-              priceLists={references.priceLists}
-              prices={pricesResult.data ?? []}
-              categories={references.categories}
-              categoryNames={categoryLabels(references.categories)}
-              hasStock={hasStock}
-            />
-          ) : (
-            <Panel title="الأسعار" icon={Package}>
-              <dl className="grid gap-2">
-                {references.priceLists.map((list) => {
-                  const price = pricesResult.data?.find(
-                    (entry) => entry.price_list_id === list.id,
-                  );
-                  return (
-                    <div key={list.id} className="flex justify-between">
-                      <dt>{list.name}</dt>
-                      <dd className="font-bold">
-                        {price
-                          ? `${formatMoney(price.price)} / ${baseUnit}`
-                          : "—"}
-                      </dd>
-                    </div>
-                  );
-                })}
-                <div className="flex justify-between">
-                  <dt>الحد الأدنى</dt>
-                  <dd className="font-bold">
-                    {product.min_price !== null
-                      ? formatMoney(product.min_price)
-                      : "—"}
-                  </dd>
-                </div>
-              </dl>
-            </Panel>
-          )}
-          {priceHistory?.data && priceHistory.data.length > 0 && (
-            <Panel title="سجل تغيير الأسعار" icon={History}>
-              <ul className="grid gap-1 text-sm">
-                {priceHistory.data.map((change) => (
-                  <li
-                    key={change.id}
-                    className="flex flex-wrap justify-between gap-2"
-                  >
-                    <span>
-                      {listName(change.price_list_id)}:{" "}
-                      {change.previous_price !== null
-                        ? formatMoney(change.previous_price)
-                        : "—"}{" "}
-                      ←{" "}
-                      {change.new_price !== null
-                        ? formatMoney(change.new_price)
-                        : "—"}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {dateTime.format(new Date(change.changed_at))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
-        </div>
-      </div>
-
-      {canSeeHistory && (
-        <div className="mt-6 grid gap-6">
-          <Panel
-            title="الدفعات الموجودة (FIFO: الأقدم بيخرج الأول)"
-            icon={Layers}
-          >
+          <Panel title="آخر حركات المخزون" icon={History}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[40rem] text-sm">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="p-2 text-start">الوقت</th>
+                    <th className="p-2 text-start">الحركة</th>
+                    <th className="p-2 text-start">الكمية</th>
+                    <th className="p-2 text-start">السبب / الملاحظة</th>
+                    <th className="p-2 text-start">الموظف</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {movementRows.map((movement) => (
+                    <tr key={movement.id} className="border-t border-border">
+                      <td className="p-2 whitespace-nowrap">
+                        {dateTime.format(new Date(movement.occurred_at))}
+                      </td>
+                      <td className="p-2">
+                        {movementKindLabels[movement.kind] ?? movement.kind}
+                        {movement.bucket === "damaged" && (
+                          <Badge tone="danger" className="ms-1">
+                            تالف
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="p-2 font-bold" dir="ltr">
+                        {Number(movement.quantity) > 0 ? "+" : ""}
+                        {formatQuantity(movement.quantity)}
+                        {movement.serial_number
+                          ? ` · ${movement.serial_number}`
+                          : ""}
+                      </td>
+                      <td className="p-2">
+                        {[
+                          movement.reason &&
+                            adjustmentReasonLabels[movement.reason],
+                          movement.note,
+                        ]
+                          .filter(Boolean)
+                          .join(" — ") || "—"}
+                      </td>
+                      <td className="p-2">{movement.actor_name ?? "—"}</td>
+                    </tr>
+                  ))}
+                  {!movementRows.length && (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="p-4 text-center text-muted-foreground"
+                      >
+                        مفيش حركات لسه.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+          <Panel title="الكميات الموجودة حسب تاريخ الاستلام" icon={Layers}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[36rem] text-sm">
                 <thead className="text-muted-foreground">
@@ -759,65 +808,32 @@ export default async function ProductPage({
               </table>
             </div>
           </Panel>
-          <Panel title="آخر حركات المخزون" icon={History}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-sm">
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="p-2 text-start">الوقت</th>
-                    <th className="p-2 text-start">الحركة</th>
-                    <th className="p-2 text-start">الكمية</th>
-                    <th className="p-2 text-start">السبب / الملاحظة</th>
-                    <th className="p-2 text-start">الموظف</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {movementRows.map((movement) => (
-                    <tr key={movement.id} className="border-t border-border">
-                      <td className="p-2 whitespace-nowrap">
-                        {dateTime.format(new Date(movement.occurred_at))}
-                      </td>
-                      <td className="p-2">
-                        {movementKindLabels[movement.kind] ?? movement.kind}
-                        {movement.bucket === "damaged" && (
-                          <Badge tone="danger" className="ms-1">
-                            تالف
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="p-2 font-bold" dir="ltr">
-                        {Number(movement.quantity) > 0 ? "+" : ""}
-                        {formatQuantity(movement.quantity)}
-                        {movement.serial_number
-                          ? ` · ${movement.serial_number}`
-                          : ""}
-                      </td>
-                      <td className="p-2">
-                        {[
-                          movement.reason &&
-                            adjustmentReasonLabels[movement.reason],
-                          movement.note,
-                        ]
-                          .filter(Boolean)
-                          .join(" — ") || "—"}
-                      </td>
-                      <td className="p-2">{movement.actor_name ?? "—"}</td>
-                    </tr>
-                  ))}
-                  {!movementRows.length && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="p-4 text-center text-muted-foreground"
-                      >
-                        مفيش حركات لسه.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+          {priceHistory?.data && priceHistory.data.length > 0 && (
+            <Panel title="سجل تغيير الأسعار" icon={History}>
+              <ul className="grid gap-1 text-sm">
+                {priceHistory.data.map((change) => (
+                  <li
+                    key={change.id}
+                    className="flex flex-wrap justify-between gap-2"
+                  >
+                    <span>
+                      {listName(change.price_list_id)}:{" "}
+                      {change.previous_price !== null
+                        ? formatMoney(change.previous_price)
+                        : "—"}{" "}
+                      ←{" "}
+                      {change.new_price !== null
+                        ? formatMoney(change.new_price)
+                        : "—"}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {dateTime.format(new Date(change.changed_at))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
         </div>
       )}
     </WorkspaceShell>

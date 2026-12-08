@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EmployeeRole } from "@/lib/employee-session";
 
@@ -7,7 +8,7 @@ import type { EmployeeRole } from "@/lib/employee-session";
  * ash_private.has_permission. The database still enforces every command; this
  * only decides which controls the page shows.
  */
-export async function grantedPermissions(
+export const grantedPermissions = cache(async function grantedPermissions(
   supabase: SupabaseClient,
   employee: { id: string; role: EmployeeRole },
 ) {
@@ -39,4 +40,4 @@ export async function grantedPermissions(
     }
   }
   return granted;
-}
+});

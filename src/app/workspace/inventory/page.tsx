@@ -1,20 +1,11 @@
-import {
-  Barcode,
-  ClipboardCheck,
-  PackageOpen,
-  PackagePlus,
-  Search,
-  Settings2,
-  TriangleAlert,
-  Warehouse,
-} from "lucide-react";
+import { PackagePlus, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import {
   formatMoney,
@@ -69,9 +60,6 @@ export default async function InventoryPage({
     throw new Error("Unable to load inventory");
   }
   const canManage = permissions.has("inventory.manage");
-  const canAdjust =
-    permissions.has("inventory.adjust") || employee.role === "admin";
-  const canPrint = permissions.has("inventory.print_labels");
   const showCosts = permissions.has("finance.read_costs");
   const message = inventoryMessage(params.status);
   const unitNames = new Map(
@@ -132,102 +120,45 @@ export default async function InventoryPage({
       )
     : null;
 
-  const actions = [
-    canManage && {
-      href: "/workspace/inventory/products/new",
-      label: "صنف جديد",
-      icon: PackagePlus,
-      primary: true,
-    },
-    canManage && {
-      href: "/workspace/inventory/opening",
-      label: "رصيد أول المدة",
-      icon: PackageOpen,
-    },
-    canAdjust && {
-      href: "/workspace/inventory/counts",
-      label: "الجرد",
-      icon: ClipboardCheck,
-    },
-    canPrint && {
-      href: "/workspace/inventory/labels",
-      label: "طباعة باركود",
-      icon: Barcode,
-    },
-    canManage && {
-      href: "/workspace/inventory/settings",
-      label: "التصنيفات والوحدات",
-      icon: Settings2,
-    },
-  ].filter(Boolean) as {
-    href: string;
-    label: string;
-    icon: typeof Barcode;
-    primary?: boolean;
-  }[];
+  const views = [
+    { value: "active", label: "الكل" },
+    { value: "low", label: `قربت تخلص (${formatQuantity(lowCount)})` },
+    { value: "damaged", label: "فيها تالف" },
+    { value: "inactive", label: "الموقوفة" },
+  ];
+  const viewHref = (value: string) => {
+    const next = new URLSearchParams();
+    if (params.q) next.set("q", params.q);
+    if (params.category) next.set("category", params.category);
+    if (value !== "active") next.set("view", value);
+    const text = next.toString();
+    return `/workspace/inventory${text ? `?${text}` : ""}`;
+  };
 
   return (
     <WorkspaceShell
-      title="المخزون والأصناف"
-      description="كل الأصناف وأرصدتها المتاحة في المحل."
-      icon={Warehouse}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace", label: "العودة لمساحة العمل" }}
+      title="الأصناف"
+      actions={
+        canManage ? (
+          <Link
+            href="/workspace/inventory/products/new"
+            className={buttonClass("primary")}
+          >
+            <PackagePlus aria-hidden />
+            صنف جديد
+          </Link>
+        ) : undefined
+      }
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
           {message.text}
         </StatusMessage>
       )}
-      {actions.length > 0 && (
-        <nav aria-label="إجراءات المخزون" className="mb-6 flex flex-wrap gap-3">
-          {actions.map(({ href, label, icon: Icon, primary }) => (
-            <Link
-              key={href}
-              href={href}
-              className={buttonClass(primary ? "primary" : "secondary")}
-            >
-              <Icon aria-hidden />
-              {label}
-            </Link>
-          ))}
-        </nav>
-      )}
 
-      <dl className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <dt className="text-sm text-muted-foreground">الأصناف النشطة</dt>
-          <dd className="text-2xl font-extrabold">
-            {formatQuantity(
-              (products.data ?? []).filter((product) => product.active).length,
-            )}
-          </dd>
-        </div>
-        <Link
-          href="/workspace/inventory?view=low"
-          className="rounded-2xl border border-border bg-card p-4 shadow-sm hover:border-primary/40"
-        >
-          <dt className="text-sm text-muted-foreground">أصناف قربت تخلص</dt>
-          <dd
-            className={`text-2xl font-extrabold ${lowCount ? "text-destructive" : ""}`}
-          >
-            {formatQuantity(lowCount)}
-          </dd>
-        </Link>
-        {totalValue !== null && (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <dt className="text-sm text-muted-foreground">
-              قيمة المخزون المتاح (بالتكلفة)
-            </dt>
-            <dd className="text-2xl font-extrabold">
-              {formatMoney(totalValue)}
-            </dd>
-          </div>
-        )}
-      </dl>
-
-      <form className="mb-4 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
-        <label className="relative block">
+      <form className="mb-3 flex flex-wrap gap-2">
+        {view !== "active" && <input type="hidden" name="view" value={view} />}
+        <label className="relative min-w-0 flex-1 basis-64">
           <span className="sr-only">بحث</span>
           <Search
             aria-hidden
@@ -237,116 +168,132 @@ export default async function InventoryPage({
             name="q"
             defaultValue={params.q}
             placeholder="اسم الصنف أو الكود أو امسح الباركود"
-            className="min-h-11 pr-10"
+            className="min-h-12 pr-10"
             autoFocus
           />
         </label>
-        <Select
-          name="category"
-          defaultValue={params.category ?? ""}
-          aria-label="التصنيف"
-        >
-          <option value="">كل التصنيفات</option>
-          {references.categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {categoryNames.get(category.id)}
-            </option>
-          ))}
-        </Select>
-        <Select name="view" defaultValue={view} aria-label="العرض">
-          <option value="active">الأصناف النشطة</option>
-          <option value="low">قربت تخلص</option>
-          <option value="damaged">فيها تالف</option>
-          <option value="inactive">الموقوفة</option>
-          <option value="all">الكل</option>
-        </Select>
-        <button className={buttonClass("primary")}>بحث</button>
+        {references.categories.length > 0 && (
+          <Select
+            name="category"
+            defaultValue={params.category ?? ""}
+            aria-label="التصنيف"
+            className="min-h-12"
+          >
+            <option value="">كل التصنيفات</option>
+            {references.categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {categoryNames.get(category.id)}
+              </option>
+            ))}
+          </Select>
+        )}
+        <button className={buttonClass("primary", "min-h-12")}>بحث</button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full min-w-[42rem] text-sm">
-          <thead className="bg-surface text-muted-foreground">
-            <tr>
-              <th className="p-3 text-start font-bold">الصنف</th>
-              <th className="p-3 text-start font-bold">الكود</th>
-              <th className="p-3 text-start font-bold">المتاح</th>
-              <th className="p-3 text-start font-bold">تالف</th>
-              <th className="p-3 text-start font-bold">سعر {retail?.name}</th>
-              {showCosts && (
-                <th className="p-3 text-start font-bold">القيمة</th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ product, level, available, low }) => {
-              const price = (prices.data ?? []).find(
-                (entry) =>
-                  entry.product_id === product.id &&
-                  entry.price_list_id === retail?.id,
-              );
-              const unit = unitNames.get(product.base_unit_id);
-              return (
-                <tr key={product.id} className="border-t border-border">
-                  <td className="p-3">
-                    <Link
-                      href={`/workspace/inventory/products/${product.id}`}
-                      className="font-bold text-primary hover:underline"
-                    >
-                      {productTitle(product)}
-                    </Link>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
-                      {product.category_id && (
-                        <Badge>{categoryNames.get(product.category_id)}</Badge>
-                      )}
-                      {!product.active && <Badge tone="danger">موقوف</Badge>}
-                      {product.serialized && <Badge tone="info">سيريال</Badge>}
-                    </div>
-                  </td>
-                  <td className="p-3 font-mono" dir="ltr">
-                    {product.sku}
-                  </td>
-                  <td className="p-3">
-                    <span
-                      className={
-                        low ? "font-bold text-destructive" : "font-bold"
-                      }
-                    >
-                      {formatQuantity(available)} {unit}
+      <nav aria-label="عرض" className="mb-4 flex flex-wrap gap-2">
+        {views.map((entry) => (
+          <Link
+            key={entry.value}
+            href={viewHref(entry.value)}
+            aria-current={view === entry.value ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-bold ${
+              view === entry.value
+                ? "border-primary bg-primary text-primary-foreground"
+                : entry.value === "low" && lowCount
+                  ? "border-destructive/30 bg-card text-destructive"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {entry.label}
+          </Link>
+        ))}
+        {showCosts && totalValue !== null && (
+          <span className="ms-auto self-center text-sm text-muted-foreground">
+            قيمة المخزون: <strong>{formatMoney(totalValue)}</strong>
+          </span>
+        )}
+      </nav>
+
+      <ul className="grid gap-2">
+        {rows.map(({ product, level, available, low }) => {
+          const price = (prices.data ?? []).find(
+            (entry) =>
+              entry.product_id === product.id &&
+              entry.price_list_id === retail?.id,
+          );
+          const unit = unitNames.get(product.base_unit_id);
+          const damaged = Number(level?.damaged ?? 0);
+          return (
+            <li key={product.id}>
+              <Link
+                href={`/workspace/inventory/products/${product.id}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="block font-bold text-primary">
+                    {productTitle(product)}
+                  </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="font-mono" dir="ltr">
+                      {product.sku}
                     </span>
-                    {low && (
-                      <span className="ms-2 inline-flex items-center gap-1 text-xs text-destructive">
-                        <TriangleAlert aria-hidden className="size-3.5" /> قرب
-                        يخلص
-                      </span>
+                    {product.category_id && (
+                      <Badge>{categoryNames.get(product.category_id)}</Badge>
                     )}
-                  </td>
-                  <td className="p-3">
-                    {Number(level?.damaged ?? 0)
-                      ? formatQuantity(level?.damaged)
-                      : "—"}
-                  </td>
-                  <td className="p-3">
-                    {price ? formatMoney(price.price) : "—"}
-                  </td>
-                  {showCosts && (
-                    <td className="p-3">{formatMoney(level?.stock_value)}</td>
+                    {!product.active && <Badge tone="danger">موقوف</Badge>}
+                    {damaged > 0 && (
+                      <Badge tone="danger">
+                        تالف {formatQuantity(damaged)}
+                      </Badge>
+                    )}
+                  </span>
+                </span>
+                <span className="text-end">
+                  <span
+                    className={`block text-lg font-extrabold ${low ? "text-destructive" : ""}`}
+                  >
+                    {formatQuantity(available)} {unit}
+                  </span>
+                  {low ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-destructive">
+                      <TriangleAlert aria-hidden className="size-3.5" />
+                      قرب يخلص
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">متاح</span>
                   )}
-                </tr>
-              );
-            })}
-            {!rows.length && (
-              <tr>
-                <td
-                  colSpan={showCosts ? 6 : 5}
-                  className="p-6 text-center text-muted-foreground"
+                </span>
+                <span className="w-28 text-end">
+                  <span className="block font-bold">
+                    {price ? formatMoney(price.price) : "—"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    سعر {retail?.name}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+        {!rows.length && (
+          <li className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground">
+            {rawQuery || params.category || view !== "active"
+              ? "مفيش أصناف مطابقة."
+              : "مفيش أصناف لسه."}
+            {canManage && !rawQuery && view === "active" && (
+              <div className="mt-4">
+                <Link
+                  href="/workspace/inventory/products/new"
+                  className={buttonClass("primary")}
                 >
-                  مفيش أصناف مطابقة.
-                </td>
-              </tr>
+                  <PackagePlus aria-hidden />
+                  أضف أول صنف
+                </Link>
+              </div>
             )}
-          </tbody>
-        </table>
-      </div>
+          </li>
+        )}
+      </ul>
     </WorkspaceShell>
   );
 }

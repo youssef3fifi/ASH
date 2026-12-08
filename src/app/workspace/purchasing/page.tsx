@@ -1,16 +1,9 @@
-import {
-  ClipboardList,
-  FilePlus2,
-  ReceiptText,
-  Scale,
-  ShoppingCart,
-  Truck,
-} from "lucide-react";
+import { FilePlus2, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
+import { StatTile } from "@/components/stat-tile";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { formatMoney } from "@/modules/inventory/labels";
 import { invoiceStatus, purchasingMessage } from "@/modules/purchasing/labels";
@@ -34,7 +27,7 @@ export default async function PurchasingPage({
 }: {
   searchParams: Promise<{ status?: string; view?: string; supplier?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const view = params.view === "unpaid" ? "unpaid" : "all";
   let query = supabase
@@ -68,18 +61,8 @@ export default async function PurchasingPage({
 
   return (
     <WorkspaceShell
-      title="المشتريات والموردين"
-      description="فواتير الشراء واستلام البضاعة ومديونيات الموردين."
-      icon={ShoppingCart}
-      user={user}
-      back={{ href: "/workspace", label: "العودة لمساحة العمل" }}
-    >
-      {message && (
-        <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
-          {message.text}
-        </StatusMessage>
-      )}
-      <nav aria-label="إجراءات المشتريات" className="mb-6 flex flex-wrap gap-3">
+      title="فواتير الشراء"
+      actions={
         <Link
           href="/workspace/purchasing/invoices/new"
           className={buttonClass("primary")}
@@ -87,62 +70,57 @@ export default async function PurchasingPage({
           <FilePlus2 aria-hidden />
           فاتورة شراء جديدة
         </Link>
-        <Link
+      }
+    >
+      {message && (
+        <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
+          {message.text}
+        </StatusMessage>
+      )}
+
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatTile
+          label="علينا للموردين"
+          value={formatMoney(owed)}
           href="/workspace/purchasing/suppliers"
-          className={buttonClass("secondary")}
-        >
-          <Truck aria-hidden />
-          الموردين
-        </Link>
-        <Link
+          tone={owed > 0 ? "danger" : "neutral"}
+        />
+        <StatTile
+          label="أوامر شراء مفتوحة"
+          value={(openOrders.count ?? 0).toLocaleString("ar-EG")}
           href="/workspace/purchasing/orders"
-          className={buttonClass("secondary")}
-        >
-          <ClipboardList aria-hidden />
-          أوامر الشراء
-        </Link>
-        <Link
-          href="/workspace/purchasing/prices"
-          className={buttonClass("secondary")}
-        >
-          <Scale aria-hidden />
-          مقارنة أسعار الموردين
-        </Link>
-      </nav>
+        />
+        {(openClaims.count ?? 0) > 0 && (
+          <StatTile
+            label="مطالبات ضمان مفتوحة"
+            value={(openClaims.count ?? 0).toLocaleString("ar-EG")}
+          />
+        )}
+      </div>
 
-      <dl className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <dt className="text-sm text-muted-foreground">علينا للموردين</dt>
-          <dd
-            className={`text-2xl font-extrabold ${owed > 0 ? "text-destructive" : ""}`}
+      <nav aria-label="عرض" className="mb-4 flex flex-wrap gap-2">
+        {[
+          { value: "all", label: "كل الفواتير", href: "/workspace/purchasing" },
+          {
+            value: "unpaid",
+            label: "الآجل بس",
+            href: "/workspace/purchasing?view=unpaid",
+          },
+        ].map((entry) => (
+          <Link
+            key={entry.value}
+            href={entry.href}
+            aria-current={view === entry.value ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-bold ${
+              view === entry.value
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
           >
-            {formatMoney(owed)}
-          </dd>
-        </div>
-        <Link
-          href="/workspace/purchasing/orders"
-          className="rounded-2xl border border-border bg-card p-4 shadow-sm hover:border-primary/40"
-        >
-          <dt className="text-sm text-muted-foreground">أوامر شراء مفتوحة</dt>
-          <dd className="text-2xl font-extrabold">
-            {(openOrders.count ?? 0).toLocaleString("ar-EG")}
-          </dd>
-        </Link>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <dt className="text-sm text-muted-foreground">مطالبات ضمان مفتوحة</dt>
-          <dd className="text-2xl font-extrabold">
-            {(openClaims.count ?? 0).toLocaleString("ar-EG")}
-          </dd>
-        </div>
-      </dl>
-
-      <form className="mb-4 flex flex-wrap items-center gap-3">
-        <Select name="view" defaultValue={view} aria-label="العرض">
-          <option value="all">كل الفواتير</option>
-          <option value="unpaid">الآجل بس</option>
-        </Select>
-        <button className={buttonClass("secondary")}>عرض</button>
-      </form>
+            {entry.label}
+          </Link>
+        ))}
+      </nav>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
         <table className="w-full min-w-[40rem] text-sm">

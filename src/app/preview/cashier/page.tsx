@@ -11,7 +11,7 @@ export default function CashierPreviewPage() {
   }).format(now);
 
   return (
-    <WorkspaceShell title="فتح وردية" icon={Wallet}>
+    <WorkspaceShell title="فتح وردية" icon={Wallet} standalone>
       <section
         aria-label="رصيد بداية الوردية"
         className="max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-sm"

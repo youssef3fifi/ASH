@@ -29,7 +29,7 @@ export default async function PurchasePricesPage({
 }: {
   searchParams: Promise<{ product?: string }>;
 }) {
-  const { supabase, user } = await requirePurchasing();
+  const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const products = await loadPickerProducts(supabase);
   const selected = isUuid(params.product)
@@ -71,13 +71,7 @@ export default async function PurchasePricesPage({
   });
 
   return (
-    <WorkspaceShell
-      title="مقارنة أسعار الموردين"
-      description="سعر الشراء لكل وحدة من كل مورد عبر الوقت. أسعار البيع مبتتغيرش من هنا."
-      icon={Scale}
-      user={user}
-      back={{ href: "/workspace/purchasing", label: "العودة للمشتريات" }}
-    >
+    <WorkspaceShell title="مقارنة أسعار الموردين" icon={Scale}>
       <form className="mb-6 flex flex-wrap items-center gap-3">
         <Select
           name="product"
