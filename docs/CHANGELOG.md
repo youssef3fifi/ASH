@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-08 · Phase 5 financial foundation and point of sale
+
+Added cashier shifts on the shared drawer with drawer-count differences for administrator review. Added the cashier screen with barcode search, price lists, discounts, service lines, customers, split payment with change and below-minimum approval. Sales invoices have one company-wide number, FIFO cost per line, idempotent checkout, revisions and cancellation. Receipts print at 58 or 80 mm. The funds page shows balances, count differences, price exceptions and settings. Applied on development. See the [Phase 5 guide](phases/05-financial-foundation-and-pos.md#implemented-on-8-december-2026).
+
 ## 2026-12-08 · Simpler screens for Phases 2 to 4
 
 Added a menu bar to every signed-in page, tabs inside the inventory and purchasing sections, and a home screen with big buttons and today's numbers (items running low, money owed to suppliers, unpaid invoices, open purchase orders). The item and supplier pages split into tabs. The item list is now cards with search and filter chips. The item, supplier, purchase invoice and new employee forms show only the must-have fields and keep the rest under «تفاصيل أكثر». Business rules, permissions and the database are unchanged. The [simple screens guideline](UX_GUIDELINES.md) applies to every future phase.

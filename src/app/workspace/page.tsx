@@ -4,8 +4,10 @@ import {
   ClipboardList,
   FilePlus2,
   HandCoins,
+  Banknote,
   PackagePlus,
   ReceiptText,
+  ScanBarcode,
   Search,
   TriangleAlert,
   Truck,
@@ -14,6 +16,7 @@ import {
 import type { ComponentType, SVGProps } from "react";
 import { NavTile } from "@/components/nav-tile";
 import { StatTile } from "@/components/stat-tile";
+import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { BUSINESS_TIME_ZONE } from "@/lib/business-date";
 import { requireEmployee } from "@/lib/employee-session";
@@ -21,6 +24,9 @@ import { grantedPermissions } from "@/lib/permissions";
 import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
 import { loadStockLevels } from "@/modules/inventory/queries";
 import { loadSuppliers } from "@/modules/purchasing/queries";
+import { OpenShiftForm } from "@/modules/sales/open-shift-form";
+import { salesMessage, shiftLabel } from "@/modules/sales/labels";
+import { loadOpenShift } from "@/modules/sales/queries";
 
 type Tile = {
   href: string;
@@ -74,23 +80,70 @@ async function purchasingNumbers(
   };
 }
 
-export default async function WorkspacePage() {
+export default async function WorkspacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const { supabase, employee } = await requireEmployee();
+  const message = salesMessage((await searchParams).status);
   const permissions = await grantedPermissions(supabase, employee);
   const canPurchase = permissions.has("purchasing.manage");
   const canManage = permissions.has("inventory.manage");
   const canAdjust =
     permissions.has("inventory.adjust") || employee.role === "admin";
-  const [low, purchasing] = await Promise.all([
+  const canSell = permissions.has("sales.checkout");
+  const readsSales =
+    permissions.has("sales.read_own") || permissions.has("sales.read_others");
+  const [low, purchasing, shift] = await Promise.all([
     lowStockCount(supabase),
     canPurchase ? purchasingNumbers(supabase) : null,
+    permissions.has("shifts.manage_own")
+      ? loadOpenShift(supabase, employee.id)
+      : null,
   ]);
+  const needsShift = permissions.has("shifts.manage_own") && !shift;
   const today = new Intl.DateTimeFormat("ar-EG", {
     timeZone: BUSINESS_TIME_ZONE,
     dateStyle: "full",
   }).format(new Date());
 
   const tiles: Tile[] = [
+    ...(canSell && shift
+      ? [
+          {
+            href: "/workspace/pos",
+            title: "بيع جديد",
+            text: shiftLabel(shift.number),
+            icon: ScanBarcode,
+            tone: "bg-primary-soft text-primary",
+          },
+        ]
+      : []),
+    ...(readsSales
+      ? [
+          {
+            href: "/workspace/sales",
+            title: permissions.has("sales.read_others")
+              ? "فواتير البيع"
+              : "فواتيري",
+            text: "طباعة وتعديل الفواتير.",
+            icon: ReceiptText,
+            tone: "bg-success-soft text-success",
+          },
+        ]
+      : []),
+    ...(permissions.has("finance.manage")
+      ? [
+          {
+            href: "/workspace/funds",
+            title: "الخزنة",
+            text: "الأرصدة وفروق العد.",
+            icon: Banknote,
+            tone: "bg-accent-soft text-[#8a5a12]",
+          },
+        ]
+      : []),
     {
       href: "/workspace/inventory",
       title: "ابحث عن صنف",
@@ -167,6 +220,19 @@ export default async function WorkspacePage() {
       title={`أهلاً، ${employee.display_name}`}
       description={today}
     >
+      {message && (
+        <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
+          {message.text}
+        </StatusMessage>
+      )}
+      {needsShift && (
+        <section aria-labelledby="open-shift" className="mb-8">
+          <h2 id="open-shift" className="mb-3 text-lg font-bold">
+            فتح وردية
+          </h2>
+          <OpenShiftForm />
+        </section>
+      )}
       <section aria-label="أرقام النهارده" className="mb-8">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile
