@@ -5,7 +5,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 
 export default function NotFound() {
   return (
-    <WorkspaceShell title="الصفحة مش موجودة" icon={SearchX}>
+    <WorkspaceShell title="الصفحة مش موجودة" icon={SearchX} standalone>
       <div className="flex max-w-md flex-col items-start gap-4">
         <p className="text-muted-foreground">
           اتأكد من رابط الصفحة وحاول تاني.

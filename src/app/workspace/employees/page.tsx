@@ -8,13 +8,11 @@ import {
   ShieldCheck,
   UserPlus,
   UserRound,
-  UserRoundCheck,
-  UserRoundX,
   UsersRound,
 } from "lucide-react";
-import type { ComponentType, SVGProps } from "react";
 import { Field } from "@/components/auth-form";
 import { PasswordInput } from "@/components/password-input";
+import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +77,7 @@ export default async function EmployeesPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const { supabase, employee: admin } = await requireAdministrator();
+  const { supabase } = await requireAdministrator();
   const [{ status }, employees, permissions, overrides] = await Promise.all([
     searchParams,
     supabase
@@ -107,128 +105,69 @@ export default async function EmployeesPage({
   const groups = Map.groupBy(permissions.data ?? [], (permission) =>
     permissionGroup(permission.code),
   );
-  const stats: {
-    label: string;
-    value: number;
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
-    tone: string;
-  }[] = [
-    {
-      label: "كل الموظفين",
-      value: staff.length,
-      icon: UsersRound,
-      tone: "bg-primary-soft text-primary",
-    },
-    {
-      label: "حسابات نشطة",
-      value: staff.filter((entry) => entry.active).length,
-      icon: UserRoundCheck,
-      tone: "bg-success-soft text-success",
-    },
-    {
-      label: "حسابات موقوفة",
-      value: staff.filter((entry) => !entry.active).length,
-      icon: UserRoundX,
-      tone: "bg-destructive-soft text-destructive",
-    },
-  ];
-
   return (
-    <WorkspaceShell
-      title="إدارة الموظفين"
-      description="أضف حسابات الكاشير والفنيين وحدد صلاحيات كل واحد."
-      icon={UsersRound}
-      user={{ name: admin.display_name, role: roleLabels[admin.role] }}
-      back={{ href: "/workspace", label: "العودة لمساحة العمل" }}
-    >
+    <WorkspaceShell title="الموظفين" icon={UsersRound}>
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
           {message.text}
         </StatusMessage>
       )}
 
-      <dl className="mb-8 grid gap-4 sm:grid-cols-3">
-        {stats.map(({ label, value, icon: Icon, tone }) => (
-          <div
-            key={label}
-            className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <span
-              aria-hidden
-              className={`inline-flex size-12 items-center justify-center rounded-2xl ${tone}`}
-            >
-              <Icon className="size-6" />
-            </span>
-            <div>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="text-2xl font-extrabold">{count.format(value)}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <form
-          action={createEmployee}
-          className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm lg:sticky lg:top-6"
-        >
-          <h2 className="flex items-center gap-2 text-lg font-bold">
-            <span
-              aria-hidden
-              className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-            >
-              <UserPlus className="size-5" />
-            </span>
-            إضافة موظف
-          </h2>
-          <Field label="اسم الموظف" icon={UserRound}>
-            <Input name="name" className="pr-10" required maxLength={120} />
-          </Field>
-          <Field label="البريد الإلكتروني" icon={Mail}>
-            <Input
-              name="email"
-              type="email"
-              dir="ltr"
-              className="pr-10"
-              placeholder="name@example.com"
-              required
-              maxLength={254}
-            />
-          </Field>
-          <Field
-            id="new-password"
-            label="كلمة المرور الأولية"
-            icon={KeyRound}
-            hint="من ١٢ لـ ٧٢ حرف إنجليزي (الحرف العربي بحرفين). الموظف يقدر يغيرها بعد أول دخول."
-          >
-            <PasswordInput
+      <div className="grid max-w-3xl gap-6">
+        <MoreDetails title="+ إضافة موظف جديد" open={staff.length <= 1}>
+          <form action={createEmployee} className="grid gap-4 sm:grid-cols-2">
+            <Field label="اسم الموظف" icon={UserRound}>
+              <Input name="name" className="pr-10" required maxLength={120} />
+            </Field>
+            <Field label="البريد الإلكتروني" icon={Mail}>
+              <Input
+                name="email"
+                type="email"
+                dir="ltr"
+                className="pr-10"
+                placeholder="name@example.com"
+                required
+                maxLength={254}
+              />
+            </Field>
+            <Field
               id="new-password"
-              name="password"
-              dir="ltr"
-              autoComplete="new-password"
-              className="pr-10"
-              required
-              minLength={12}
-              enforcePolicy
-              allowGenerate
-            />
-          </Field>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold">الدور الوظيفي</span>
-            <Select name="role" className="min-h-12 w-full">
-              <option value="cashier">الكاشير</option>
-              <option value="technician">الفني</option>
-            </Select>
-          </label>
-          <SubmitButton className="min-h-12" pendingText="جاري الإنشاء…">
-            <UserPlus aria-hidden />
-            إنشاء الحساب
-          </SubmitButton>
-        </form>
+              label="كلمة المرور الأولية"
+              icon={KeyRound}
+              hint="١٢ حرف على الأقل. الموظف بيغيرها أول ما يدخل."
+            >
+              <PasswordInput
+                id="new-password"
+                name="password"
+                dir="ltr"
+                autoComplete="new-password"
+                className="pr-10"
+                required
+                minLength={12}
+                enforcePolicy
+                allowGenerate
+              />
+            </Field>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-bold">الدور الوظيفي</span>
+              <Select name="role" className="min-h-12 w-full">
+                <option value="cashier">الكاشير</option>
+                <option value="technician">الفني</option>
+              </Select>
+            </label>
+            <SubmitButton
+              className="min-h-12 sm:col-span-2 sm:justify-self-start"
+              pendingText="جاري الإنشاء…"
+            >
+              <UserPlus aria-hidden />
+              إنشاء الحساب
+            </SubmitButton>
+          </form>
+        </MoreDetails>
 
         <section aria-labelledby="staff-heading">
-          <h2 id="staff-heading" className="mb-4 text-lg font-bold">
-            الموظفين ({count.format(staff.length)})
+          <h2 id="staff-heading" className="sr-only">
+            الموظفين
           </h2>
           <ul className="grid gap-4">
             {staff.map((employee) => {
@@ -284,7 +223,7 @@ export default async function EmployeesPage({
                   <details className="group border-t border-border">
                     <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                       <ShieldCheck aria-hidden className="size-5" />
-                      صلاحيات الموظف
+                      الصلاحيات
                       {own.length > 0 && (
                         <Badge tone="accent">
                           {count.format(own.length)} مخصصة
@@ -340,7 +279,7 @@ export default async function EmployeesPage({
                     <details className="group border-t border-border">
                       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-bold text-primary hover:bg-primary-soft/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                         <LockKeyhole aria-hidden className="size-5" />
-                        إعادة تعيين كلمة المرور
+                        نسي كلمة المرور؟
                         <ChevronDown
                           aria-hidden
                           className="ms-auto size-5 transition group-open:rotate-180"

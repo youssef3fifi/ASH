@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import {
   saveCategory,
@@ -58,13 +58,7 @@ export default async function InventorySettingsPage({
   );
 
   return (
-    <WorkspaceShell
-      title="التصنيفات والوحدات والأسعار"
-      description="إعدادات الأصناف المشتركة."
-      icon={Settings2}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
-    >
+    <WorkspaceShell title="إعدادات الأصناف" icon={Settings2}>
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
           {message.text}

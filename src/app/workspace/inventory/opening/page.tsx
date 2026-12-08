@@ -1,11 +1,12 @@
 import { Download, FileSpreadsheet, PackageOpen, Upload } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import { importOpeningStock } from "@/modules/inventory/actions";
 import {
@@ -51,10 +52,8 @@ export default async function OpeningStockPage({
   return (
     <WorkspaceShell
       title="رصيد أول المدة"
-      description="سجل البضاعة الموجودة في المحل قبل بداية النظام. مبيعملش مديونية لأي مورد."
+      description="البضاعة اللي كانت في المحل قبل ما نبدأ النظام."
       icon={PackageOpen}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-2xl">
@@ -69,7 +68,9 @@ export default async function OpeningStockPage({
           </h2>
           <ol className="grid list-decimal gap-2 ps-5 text-sm">
             <li>أضف الصنف من «صنف جديد» بأسعاره.</li>
-            <li>من صفحة الصنف افتح «تسجيل رصيد أول المدة».</li>
+            <li>
+              من صفحة الصنف افتح «تعديل الرصيد» ثم «تسجيل رصيد أول المدة».
+            </li>
             <li>
               اكتب الكمية وتكلفة الوحدة. اللفة بتتسجل لفة، والنظام يحولها أمتار.
             </li>
@@ -88,19 +89,21 @@ export default async function OpeningStockPage({
             من ملف Excel
           </h2>
           <ol className="mb-4 grid list-decimal gap-2 ps-5 text-sm">
-            <li>نزّل النموذج وافتحه في Excel.</li>
-            <li>
-              كل صف صنف: لو الكود موجود في النظام بيتسجل له الرصيد بس. لو مش
-              موجود بيتعمل صنف جديد بالاسم والوحدة والأسعار.
-            </li>
-            <li>
-              التكلفة لكل وحدة من الوحدة المكتوبة. الأسعار للوحدة الأساسية.
-            </li>
-            <li>
-              احفظه .xlsx أو CSV وارفعه. أي صف غلط بيرفض الملف كله عشان ميتسجلش
-              نص الرصيد.
-            </li>
+            <li>نزّل النموذج واملاه في Excel، كل صف صنف.</li>
+            <li>احفظه وارفعه هنا.</li>
           </ol>
+          <MoreDetails title="قواعد الملف" className="mb-4">
+            <ul className="grid list-disc gap-2 ps-5 text-sm">
+              <li>
+                لو كود الصنف موجود بيتسجل له الرصيد بس. لو مش موجود بيتعمل صنف
+                جديد بالاسم والوحدة والأسعار.
+              </li>
+              <li>
+                التكلفة لكل وحدة من الوحدة المكتوبة. الأسعار للوحدة الأساسية.
+              </li>
+              <li>أي صف غلط بيرفض الملف كله، عشان ميتسجلش نص الرصيد.</li>
+            </ul>
+          </MoreDetails>
           <a
             href="/workspace/inventory/opening/template"
             className={buttonClass("secondary", "mb-4")}

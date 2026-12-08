@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { BUSINESS_TIME_ZONE } from "@/lib/business-date";
-import { requireEmployee, roleLabels } from "@/lib/employee-session";
+import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import { startCount } from "@/modules/inventory/actions";
 import { countStatus, type InventoryCount } from "@/modules/inventory/counts";
@@ -63,10 +63,8 @@ export default async function CountsPage({
   return (
     <WorkspaceShell
       title="الجرد"
-      description="البيع بيكمل عادي أثناء الجرد، والنظام بيحسب اللي اتباع لحد لحظة العد. الفروق محتاجة اعتماد المدير."
+      description="البيع بيكمل عادي أثناء الجرد. الفروق بتحتاج اعتماد المدير."
       icon={ClipboardCheck}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
-      back={{ href: "/workspace/inventory", label: "العودة للمخزون" }}
     >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">

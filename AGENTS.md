@@ -2,7 +2,7 @@
 
 Read [the current handoff](PROGRESS.md) when starting or resuming work. Reconcile it with the working tree and the user's latest request. Update it at handoff with the last verified result and the next unfinished action.
 
-Follow the [approved master specification](docs/MASTER_SPECIFICATION.md), the [phase roadmap](docs/ROADMAP.md) and the [decision record](docs/DECISIONS.md). Record unresolved business rules in [open questions](docs/OPEN_QUESTIONS.md). Review the [conceptual ERD](docs/ERD.md) before schema migrations.
+Follow the [approved master specification](docs/MASTER_SPECIFICATION.md), the [phase roadmap](docs/ROADMAP.md) and the [decision record](docs/DECISIONS.md). Record unresolved business rules in [open questions](docs/OPEN_QUESTIONS.md). Review the [conceptual ERD](docs/ERD.md) before schema migrations. Build every screen to the [simple screens guideline](docs/UX_GUIDELINES.md) and run its checklist before a phase is done.
 
 Before beginning **every phase, including Phase 0**, interview the user about the business workflow. Follow the [phase business review](docs/ROADMAP.md#business-review-before-each-phase). Resume an existing interview from the [handoff](PROGRESS.md). Begin the phase’s work after the user confirms the resulting business summary.
 

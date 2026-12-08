@@ -1,5 +1,13 @@
 # Project changelog
 
+## 2026-12-08 · Simpler screens for Phases 2 to 4
+
+Added a menu bar to every signed-in page, tabs inside the inventory and purchasing sections, and a home screen with big buttons and today's numbers (items running low, money owed to suppliers, unpaid invoices, open purchase orders). The item and supplier pages split into tabs. The item list is now cards with search and filter chips. The item, supplier, purchase invoice and new employee forms show only the must-have fields and keep the rest under «تفاصيل أكثر». Business rules, permissions and the database are unchanged. The [simple screens guideline](UX_GUIDELINES.md) applies to every future phase.
+
+## 2026-12-08 · Phase 4 purchasing and suppliers
+
+Added suppliers, purchase orders, purchase invoices that receive stock at landed FIFO cost, all-or-nothing supplier payments with supplier credit, supplier statements, purchase returns and warranty claims, invoice corrections with revision history, and private attachments. Applied on development. See the [Phase 4 guide](phases/04-purchasing-and-suppliers.md#implemented-on-8-december-2026).
+
 ## 2026-12-06 · Phase 1 development environment
 
 ASH designated its empty second Supabase project as the development environment. The build, unit tests and live connectivity check passed with its configuration. Phase 1 is complete. See the [Phase 1 guide](phases/01-project-foundation.md#verification).

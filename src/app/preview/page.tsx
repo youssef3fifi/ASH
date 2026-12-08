@@ -9,6 +9,7 @@ export default function PreviewIndexPage() {
       title="معاينة واجهات العمل"
       description="روابط التطوير المحلي فقط."
       icon={MonitorSmartphone}
+      standalone
     >
       <nav aria-label="واجهات المعاينة">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

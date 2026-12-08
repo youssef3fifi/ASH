@@ -1,31 +1,26 @@
 import {
-  CalendarDays,
-  CircleCheck,
-  KeyRound,
-  LayoutDashboard,
-  ShieldCheck,
+  Barcode,
+  ClipboardCheck,
+  ClipboardList,
+  FilePlus2,
+  HandCoins,
+  PackagePlus,
+  ReceiptText,
+  Search,
+  TriangleAlert,
+  Truck,
   UsersRound,
-  Warehouse,
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { NavTile } from "@/components/nav-tile";
-import { Badge } from "@/components/ui/badge";
+import { StatTile } from "@/components/stat-tile";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { BUSINESS_TIME_ZONE, cairoBusinessDate } from "@/lib/business-date";
-import {
-  requireEmployee,
-  roleLabels,
-  type EmployeeRole,
-} from "@/lib/employee-session";
-import {
-  permissionGroup,
-  permissionGroupLabels,
-  permissionLabels,
-  roleTones,
-} from "@/modules/employees/labels";
-import { roleIcons } from "@/modules/employees/role-icon";
-
-const count = new Intl.NumberFormat("ar-EG");
+import { BUSINESS_TIME_ZONE } from "@/lib/business-date";
+import { requireEmployee } from "@/lib/employee-session";
+import { grantedPermissions } from "@/lib/permissions";
+import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
+import { loadStockLevels } from "@/modules/inventory/queries";
+import { loadSuppliers } from "@/modules/purchasing/queries";
 
 type Tile = {
   href: string;
@@ -35,156 +30,192 @@ type Tile = {
   tone: string;
 };
 
+async function lowStockCount(
+  supabase: Awaited<ReturnType<typeof requireEmployee>>["supabase"],
+) {
+  const [levels, products] = await Promise.all([
+    loadStockLevels(supabase),
+    supabase
+      .from("products")
+      .select("id, low_stock_threshold")
+      .eq("active", true)
+      .not("low_stock_threshold", "is", null)
+      .returns<{ id: string; low_stock_threshold: number }[]>(),
+  ]);
+  if (products.error) throw new Error("Unable to load products");
+  return (products.data ?? []).filter(
+    (product) =>
+      Number(levels.get(product.id)?.available ?? 0) <=
+      Number(product.low_stock_threshold),
+  ).length;
+}
+
+async function purchasingNumbers(
+  supabase: Awaited<ReturnType<typeof requireEmployee>>["supabase"],
+) {
+  const [{ balances }, unpaid, openOrders] = await Promise.all([
+    loadSuppliers(supabase),
+    supabase
+      .from("purchase_invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "unpaid"),
+    supabase
+      .from("purchase_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open"),
+  ]);
+  return {
+    owed: [...balances.values()].reduce(
+      (sum, entry) => sum + Number(entry.payable),
+      0,
+    ),
+    unpaid: unpaid.count ?? 0,
+    openOrders: openOrders.count ?? 0,
+  };
+}
+
 export default async function WorkspacePage() {
   const { supabase, employee } = await requireEmployee();
-  const [permissions, overrides] = await Promise.all([
-    supabase
-      .from("permissions")
-      .select("code, default_roles")
-      .order("code")
-      .returns<{ code: string; default_roles: EmployeeRole[] }[]>(),
-    supabase
-      .from("employee_permission_overrides")
-      .select("permission_code, allowed")
-      .eq("employee_id", employee.id)
-      .returns<{ permission_code: string; allowed: boolean }[]>(),
+  const permissions = await grantedPermissions(supabase, employee);
+  const canPurchase = permissions.has("purchasing.manage");
+  const canManage = permissions.has("inventory.manage");
+  const canAdjust =
+    permissions.has("inventory.adjust") || employee.role === "admin";
+  const [low, purchasing] = await Promise.all([
+    lowStockCount(supabase),
+    canPurchase ? purchasingNumbers(supabase) : null,
   ]);
-  const granted = (permissions.data ?? []).filter((permission) => {
-    const override = overrides.data?.find(
-      (entry) => entry.permission_code === permission.code,
-    );
-    return override
-      ? override.allowed
-      : permission.default_roles.includes(employee.role);
-  });
-  const grantedGroups = Map.groupBy(granted, (permission) =>
-    permissionGroup(permission.code),
-  );
-  const now = new Date();
   const today = new Intl.DateTimeFormat("ar-EG", {
     timeZone: BUSINESS_TIME_ZONE,
     dateStyle: "full",
-  }).format(now);
-  const RoleIcon = roleIcons[employee.role];
+  }).format(new Date());
 
   const tiles: Tile[] = [
-    ...(employee.role === "admin"
+    {
+      href: "/workspace/inventory",
+      title: "ابحث عن صنف",
+      text: "الرصيد والسعر بالاسم أو الباركود.",
+      icon: Search,
+      tone: "bg-info-soft text-info",
+    },
+    ...(canPurchase
       ? [
           {
-            href: "/workspace/employees",
-            title: "إدارة الموظفين",
-            text: "إضافة الحسابات وإيقافها وضبط صلاحيات كل موظف.",
-            icon: UsersRound,
+            href: "/workspace/purchasing/invoices/new",
+            title: "فاتورة شراء جديدة",
+            text: "استلام بضاعة من مورد.",
+            icon: FilePlus2,
             tone: "bg-primary-soft text-primary",
           },
           {
-            href: "/workspace/recovery-codes",
-            title: "أكواد الاسترجاع",
-            text: "أكواد تسترجع بيها حسابك لو نسيت كلمة المرور من غير بريد.",
-            icon: ShieldCheck,
+            href: "/workspace/purchasing/suppliers",
+            title: "الموردين",
+            text: "الحسابات والدفع.",
+            icon: Truck,
+            tone: "bg-accent-soft text-[#8a5a12]",
+          },
+        ]
+      : []),
+    ...(canManage
+      ? [
+          {
+            href: "/workspace/inventory/products/new",
+            title: "صنف جديد",
+            text: "إضافة صنف وسعره.",
+            icon: PackagePlus,
             tone: "bg-success-soft text-success",
           },
         ]
       : []),
-    {
-      href: "/workspace/inventory",
-      title: "المخزون والأصناف",
-      text: "الأصناف والأسعار والأرصدة والجرد وطباعة الباركود.",
-      icon: Warehouse,
-      tone: "bg-info-soft text-info",
-    },
-    {
-      href: "/update-password",
-      title: "تغيير كلمة المرور",
-      text: "حدّث كلمة المرور بتاعتك في أي وقت.",
-      icon: KeyRound,
-      tone: "bg-accent-soft text-[#8a5a12]",
-    },
+    ...(canAdjust
+      ? [
+          {
+            href: "/workspace/inventory/counts",
+            title: "الجرد",
+            text: "عدّ البضاعة على الرف.",
+            icon: ClipboardCheck,
+            tone: "bg-info-soft text-info",
+          },
+        ]
+      : []),
+    ...(permissions.has("inventory.print_labels")
+      ? [
+          {
+            href: "/workspace/inventory/labels",
+            title: "طباعة باركود",
+            text: "ملصقات للأصناف.",
+            icon: Barcode,
+            tone: "bg-primary-soft text-primary",
+          },
+        ]
+      : []),
+    ...(employee.role === "admin"
+      ? [
+          {
+            href: "/workspace/employees",
+            title: "الموظفين",
+            text: "الحسابات والصلاحيات.",
+            icon: UsersRound,
+            tone: "bg-accent-soft text-[#8a5a12]",
+          },
+        ]
+      : []),
   ];
 
   return (
     <WorkspaceShell
       title={`أهلاً، ${employee.display_name}`}
-      description="دي مساحة العمل بتاعتك."
-      icon={LayoutDashboard}
-      user={{ name: employee.display_name, role: roleLabels[employee.role] }}
+      description={today}
     >
-      <section
-        aria-label="بيانات الجلسة"
-        className="mb-8 flex flex-wrap items-center gap-3"
-      >
-        <Badge tone={roleTones[employee.role]} className="px-3 py-1 text-sm">
-          <RoleIcon aria-hidden />
-          الدور الوظيفي <strong>{roleLabels[employee.role]}</strong>
-        </Badge>
-        <Badge className="px-3 py-1 text-sm">
-          <CalendarDays aria-hidden />
-          <time dateTime={cairoBusinessDate(now)}>{today}</time>
-        </Badge>
+      <section aria-label="أرقام النهارده" className="mb-8">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile
+            label="أصناف قربت تخلص"
+            value={formatQuantity(low)}
+            href="/workspace/inventory?view=low"
+            icon={TriangleAlert}
+            tone={low ? "danger" : "neutral"}
+          />
+          {purchasing && (
+            <>
+              <StatTile
+                label="علينا للموردين"
+                value={formatMoney(purchasing.owed)}
+                href="/workspace/purchasing/suppliers"
+                icon={HandCoins}
+                tone={purchasing.owed > 0 ? "danger" : "neutral"}
+              />
+              <StatTile
+                label="فواتير آجل"
+                value={formatQuantity(purchasing.unpaid)}
+                href="/workspace/purchasing?view=unpaid"
+                icon={ReceiptText}
+              />
+              <StatTile
+                label="أوامر شراء مفتوحة"
+                value={formatQuantity(purchasing.openOrders)}
+                href="/workspace/purchasing/orders"
+                icon={ClipboardList}
+              />
+            </>
+          )}
+        </div>
       </section>
-      <h2 className="mb-4 text-lg font-bold">الاختصارات</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map(({ href, title, text, icon: Icon, tone }) => (
+
+      <h2 className="mb-4 text-lg font-bold">عايز تعمل إيه؟</h2>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tiles.map(({ href, title, text, icon, tone }) => (
           <li key={href}>
             <NavTile
               href={href}
               title={title}
               text={text}
-              icon={Icon}
+              icon={icon}
               tone={tone}
             />
           </li>
         ))}
       </ul>
-
-      {!permissions.error && !overrides.error && (
-        <section
-          aria-labelledby="my-permissions"
-          className="mt-10 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
-        >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="my-permissions"
-              className="flex items-center gap-2 text-lg font-bold"
-            >
-              <ShieldCheck aria-hidden className="size-5 text-primary" />
-              صلاحياتك الحالية
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {count.format(granted.length)} صلاحية · يحددها المدير
-            </span>
-          </div>
-          {granted.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {[...grantedGroups].map(([group, entries]) => (
-                <div key={group} className="grid content-start gap-2">
-                  <h3 className="text-sm font-bold text-muted-foreground">
-                    {permissionGroupLabels[group] ?? group}
-                  </h3>
-                  <ul className="grid gap-1.5">
-                    {entries.map((permission) => (
-                      <li
-                        key={permission.code}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <CircleCheck
-                          aria-hidden
-                          className="size-4 shrink-0 text-success"
-                        />
-                        {permissionLabels[permission.code] ?? permission.code}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">
-              مفيش صلاحيات مفعّلة لحسابك دلوقتي. تواصل مع المدير.
-            </p>
-          )}
-        </section>
-      )}
     </WorkspaceShell>
   );
 }
