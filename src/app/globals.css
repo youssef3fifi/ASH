@@ -86,3 +86,23 @@ body {
     transform: none;
   }
 }
+
+/* Label printing: only the label sheet reaches the thermal printer. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+  .print-label {
+    break-after: page;
+    border: 0 !important;
+    margin: 0 !important;
+  }
+}
