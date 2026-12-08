@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   ShieldCheck,
   UsersRound,
+  Warehouse,
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { NavTile } from "@/components/nav-tile";
@@ -85,6 +86,13 @@ export default async function WorkspacePage() {
           },
         ]
       : []),
+    {
+      href: "/workspace/inventory",
+      title: "المخزون والأصناف",
+      text: "الأصناف والأسعار والأرصدة والجرد وطباعة الباركود.",
+      icon: Warehouse,
+      tone: "bg-info-soft text-info",
+    },
     {
       href: "/update-password",
       title: "تغيير كلمة المرور",

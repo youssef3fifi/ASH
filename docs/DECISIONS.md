@@ -11,6 +11,9 @@
 | Deploy Next.js on Vercel | ASH selected Vercel on 2 December 2026. The supplied Supabase project is reserved for production. | ASH approves a hosting change. |
 | Use hosted Supabase project `otjiidenyfwehxpeaycr` for development | ASH designated the project on 6 December 2026. The Phase 1 build and connectivity checks passed with its publishable configuration. | ASH designates a different development project. |
 | Cashier starts at «فتح وردية» when no shift is open and technician starts at «طلبات الصيانة» | ASH confirmed on 2 December 2026 that cashiers count the shared drawer and enter the opening balance, and technicians see assigned repair requests on their phone. | ASH approves a change to either workflow. |
+| Store every price and quantity per base unit; alternate units convert by a fixed factor | ASH confirmed on 7 December 2026 that a roll sells by the metre or whole at the same rate per metre. | ASH wants a whole-roll price that differs from the metre rate. |
+| Count differences use the stock at the moment each item is counted and apply to current stock on administrator approval | Sales continue during counts (master specification section 9). ASH confirmed the workflow on 7 December 2026. | A count needs a frozen-stock period. |
+| `inventory.adjust` is a separate permission from `inventory.manage` | ASH confirmed on 7 December 2026 that the administrator and chosen cashiers adjust stock, while catalog changes and write-offs stay with the administrator. | ASH changes who may adjust or write off stock. |
 | Cashier handovers grant no access to another cashier’s invoices | ASH confirmed on 6 December 2026 that the covering cashier uses their own account and shift and refers another cashier’s invoice to the administrator. | ASH approves a change to the handover workflow. |
 
 Hosting plan details, fiscal workflow, hardware and unapproved business policies remain in [open questions](OPEN_QUESTIONS.md).

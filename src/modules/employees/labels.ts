@@ -16,6 +16,8 @@ export const permissionLabels: Record<string, string> = {
   "inventory.manage": "إدارة المخزون",
   "inventory.issue_parts": "صرف قطع الغيار",
   "inventory.request_parts": "طلب قطع الغيار",
+  "inventory.adjust": "تسوية المخزون والجرد والتالف",
+  "inventory.print_labels": "طباعة الباركود",
   "purchasing.manage": "إدارة المشتريات",
   "finance.collect": "تحصيل المدفوعات",
   "finance.collect_assigned": "تحصيل مدفوعات الزيارات المنزلية المسندة",

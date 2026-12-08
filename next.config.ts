@@ -8,6 +8,11 @@ if (
   getSupabaseConfig();
 }
 
-const nextConfig: NextConfig = { agentRules: false, devIndicators: false };
+const nextConfig: NextConfig = {
+  agentRules: false,
+  devIndicators: false,
+  // Opening stock spreadsheets are uploaded through a server action.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+};
 
 export default nextConfig;
