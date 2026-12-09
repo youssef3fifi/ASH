@@ -1,4 +1,4 @@
-import { ReceiptText } from "lucide-react";
+import { HandCoins, ReceiptText, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonClass } from "@/components/ui/button";
@@ -135,13 +135,33 @@ export default async function PosPage({
       }
       actions={
         edit ? undefined : (
-          <Link
-            href="/workspace/sales/shift"
-            className={buttonClass("secondary")}
-          >
-            <ReceiptText aria-hidden />
-            ورديتي
-          </Link>
+          <>
+            {permissions.has("repairs.bill") && (
+              <Link
+                href="/workspace/maintenance?view=ready"
+                className={buttonClass("secondary")}
+              >
+                <Wrench aria-hidden />
+                فاتورة صيانة أو عربون
+              </Link>
+            )}
+            {permissions.has("finance.collect") && (
+              <Link
+                href="/workspace/customers/debts"
+                className={buttonClass("secondary")}
+              >
+                <HandCoins aria-hidden />
+                تحصيل دين
+              </Link>
+            )}
+            <Link
+              href="/workspace/sales/shift"
+              className={buttonClass("secondary")}
+            >
+              <ReceiptText aria-hidden />
+              ورديتي
+            </Link>
+          </>
         )
       }
     >

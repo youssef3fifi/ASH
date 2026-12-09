@@ -30,5 +30,10 @@
 | The cashier screen starts on the retail price list, one tap to switch | ASH confirmed on 8 December 2026. | ASH wants a per-customer default. |
 | Shift opening counts the drawer; a difference is saved for administrator review and opening adds no money; closing is one tap and its count optional; several cashiers share one drawer | ASH confirmed on 8 December 2026. The administrator settles a difference (posts it to the drawer) or dismisses it with a note. | ASH wants a mandatory closing count or separate drawers. |
 | Sales invoice lines and payments are kept per revision; one gapless company-wide invoice number | Corrections must keep history (master specification). | Branches need their own numbering. |
+| Technicians work their own jobs on their phones («مهامي»); the cashier may record diagnosis, parts and updates for them, logged as the cashier | ASH confirmed on 9 December 2026. | ASH wants technicians without accounts. |
+| A price above what the customer was told needs «العميل وافق» and a short note from whoever spoke to the customer; who and when are logged | ASH confirmed on 9 December 2026. | ASH wants administrator approval for increases. |
+| Parts are issued and returns confirmed by the administrator, the cashier and anyone granted `inventory.issue_parts` | ASH confirmed on 9 December 2026 (for example a storekeeper). Stock leaves at issue from the FIFO lot; a return goes back to its lot only after confirmation; cost is recognized once at invoicing. | ASH wants a separate storekeeper role. |
+| Workshop and home inspection fees are defaults in settings, filled in on each job and editable per job | ASH confirmed on 9 December 2026. | ASH wants fixed fees. |
+| The cashier may deliver a device with money owed, no administrator code; it is logged and the balance becomes customer debt | ASH confirmed on 9 December 2026. Only the repair part of a mixed invoice may stay unpaid; products are paid in full. | ASH wants approval or a debt limit. |
 
 Hosting plan details, fiscal workflow, hardware and unapproved business policies remain in [open questions](OPEN_QUESTIONS.md).

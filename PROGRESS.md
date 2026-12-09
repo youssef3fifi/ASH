@@ -8,6 +8,8 @@
 
 **Hands-on check · 9 December 2026.** On branch `phase-5-hands-on-fixes` (from `main` 9393f8a, committed locally, not pushed): Phases 3, 4 and 5 were clicked through on development as a cashier and as the administrator. Three bugs are fixed: blank receipt printing, the cashier screen scrolling sideways after a sale, and the count table not refreshing after saving a line. The four older browser tests are updated. Type checking, lint, 52 unit tests and 11 browser tests (Edge) passed. Four questions for ASH are in [open questions](docs/OPEN_QUESTIONS.md). Details are in each phase guide under «Hands-on check on 9 December 2026». No thermal printer test yet.
 
+**Phase 6 · 9 December 2026.** On branch `phase-6-customer-and-maintenance` (from `phase-5-hands-on-fixes`), uncommitted for ASH: customers, complaints, product requests, workshop jobs and home visits, assignments, parts custody, repair invoices with deposits and debt, «مهامي» for technicians, and the home numbers. The [Phase 6 migration](supabase/migrations/20261209173653_phase_6_customer_and_maintenance.sql) and the [staff names migration](supabase/migrations/20261209174248_phase_6_repair_staff.sql) are applied on development only. Type checking, lint, 67 unit tests, the production build, 26 browser tests (Edge), the [SQL acceptance test](supabase/tests/phase_6_maintenance.sql) and a signed-in cashier run at 375 px passed. Not yet done: a signed-in run as a technician on a phone and as the administrator. See the [Phase 6 handoff](docs/phases/06-customer-and-maintenance.md#implemented-on-9-december-2026).
+
 ## What the next agent inherits
 
 | Work | Last verified state |
@@ -20,6 +22,7 @@
 
 ## Resume here
 
+1. Phase 6: ASH reviews and commits `phase-6-customer-and-maintenance`, then signs in on development as a technician on a phone (open «مهامي», record usage and a deposit) and as the administrator (set inspection fees, settle a missing part, refund a deposit). ASH answers the Phase 6 assumptions in [open questions](docs/OPEN_QUESTIONS.md). Next eligible phase: 7.
 1. ASH reviews and pushes `phase-5-hands-on-fixes`, answers the four point-of-sale questions, and prints one receipt on the shop's thermal printer. Then start the Phase 6 business review.
 1. Phase 5: ASH reviews and commits the branch. Then, on development, sign in as the administrator to set the approval code and receipt settings. Sign in as a cashier to open a shift, sell with a split payment, sell below the minimum with the code, print and reprint, edit and cancel, and close. Check the screens at phone width. Four older browser tests need their login and preview wording updated after the screen simplification. Next eligible phase: 6.
 1. Phase 4: sign in to development as the administrator, create a purchase order, receive it in two invoices (one paid, one on credit), return an item for credit and pay the second invoice, then let ASH review the screens. Record the result in the [Phase 4 handoff](docs/phases/04-purchasing-and-suppliers.md#implemented-on-8-december-2026). Next eligible phase: 5 (financial foundation and point of sale).

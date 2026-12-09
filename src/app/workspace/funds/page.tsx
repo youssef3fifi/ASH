@@ -15,7 +15,7 @@ type Movement = {
   note: string | null;
 };
 
-const accountOrder = ["cash", "bank_transfer", "instapay", "wallet"];
+const accountOrder = ["cash", "bank_transfer", "instapay", "wallet", "custody"];
 
 export default async function FundsPage() {
   const { supabase } = await requireAnyPermission("finance.manage");
@@ -44,7 +44,7 @@ export default async function FundsPage() {
 
   return (
     <WorkspaceShell title="الخزنة" description="الفلوس في كل حساب دلوقتي.">
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
         {accountOrder.map((account) => {
           const value = byAccount.get(account) ?? 0;
           return (

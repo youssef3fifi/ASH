@@ -108,6 +108,7 @@ export const accountLabels: Record<string, string> = {
   bank_transfer: "البنك",
   instapay: "إنستاباي",
   wallet: "المحفظة",
+  custody: "كاش مع الفنيين",
 };
 
 export const fundKindLabels: Record<string, string> = {
@@ -117,6 +118,9 @@ export const fundKindLabels: Record<string, string> = {
   sale_payment: "بيع",
   sale_reversal: "تعديل أو إلغاء فاتورة",
   cash_count_adjustment: "تسوية عد الدرج",
+  repair_deposit: "عربون صيانة",
+  repair_payment: "دفعة صيانة",
+  repair_refund: "رد عربون صيانة",
 };
 
 export const invoiceStatus: Record<string, { label: string; tone: BadgeTone }> =

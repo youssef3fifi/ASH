@@ -2,6 +2,8 @@
 
 import {
   Banknote,
+  ClipboardList,
+  Contact,
   House,
   KeyRound,
   LogOut,
@@ -12,6 +14,7 @@ import {
   ShoppingCart,
   UsersRound,
   Warehouse,
+  Wrench,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,6 +35,9 @@ type NavItem = {
 export type NavAccess = {
   pos: boolean;
   sales: boolean;
+  maintenance: boolean;
+  tasks: boolean;
+  customers: boolean;
   purchasing: boolean;
   funds: boolean;
   employees: boolean;
@@ -43,8 +49,17 @@ function sections(access: NavAccess): NavItem[] {
     ...(access.pos
       ? [{ href: "/workspace/pos", label: "البيع", icon: ScanBarcode }]
       : []),
+    ...(access.tasks
+      ? [{ href: "/workspace/tasks", label: "مهامي", icon: ClipboardList }]
+      : []),
     ...(access.sales
       ? [{ href: "/workspace/sales", label: "الفواتير", icon: ReceiptText }]
+      : []),
+    ...(access.maintenance
+      ? [{ href: "/workspace/maintenance", label: "الصيانة", icon: Wrench }]
+      : []),
+    ...(access.customers
+      ? [{ href: "/workspace/customers", label: "العملاء", icon: Contact }]
       : []),
     { href: "/workspace/inventory", label: "المخزون", icon: Warehouse },
     ...(access.purchasing
