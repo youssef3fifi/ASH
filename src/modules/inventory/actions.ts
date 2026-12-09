@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEmployee } from "@/lib/employee-session";
 import {
@@ -380,7 +381,12 @@ export async function recordCount(form: FormData) {
     target_unit: unit ? smallId(unit) : null,
     amount: quantity,
   });
-  finish(`${path}#line-${product}`, error);
+  // The counter stays on the same count page (often the same URL), so refresh
+  // its data, and keep the status in the query before the line anchor.
+  revalidatePath(path);
+  redirect(
+    `${withStatus(path, error ? databaseErrorCode(error) : "saved")}#line-${product}`,
+  );
 }
 
 export async function approveCount(form: FormData) {
