@@ -38,7 +38,7 @@ export default async function ReceiptPage({
 
   return (
     <main
-      className="receipt mx-auto bg-white p-3 text-[12px] leading-snug text-black"
+      className="receipt print-area mx-auto bg-white p-3 text-[12px] leading-snug text-black"
       style={{ width: `${width}mm` }}
     >
       <style>{`@page { size: ${width}mm auto; margin: 0; }
