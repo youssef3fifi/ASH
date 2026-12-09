@@ -6,6 +6,8 @@
 
 **Phase 5 · 8 December 2026.** On branch `phase-5-financial-foundation-and-pos` (from `main` 16e87f6), uncommitted for ASH: shifts, the cashier screen, sales invoices, receipts and the funds pages. The [Phase 5 migration](supabase/migrations/20261208153724_phase_5_financial_foundation_and_pos.sql) is applied on development only. Type checking, lint, 49 unit tests, the production build, the new browser tests (in Edge) and the [SQL acceptance test](supabase/tests/phase_5_pos.sql) passed. A last-unit race on development sold the unit once, but the two sales ran one after the other, not at the same moment. Not yet done: a signed-in click-through and a real thermal print. See the [Phase 5 handoff](docs/phases/05-financial-foundation-and-pos.md#implemented-on-8-december-2026).
 
+**Hands-on check · 9 December 2026.** On branch `phase-5-hands-on-fixes` (from `main` 9393f8a, committed locally, not pushed): Phases 3, 4 and 5 were clicked through on development as a cashier and as the administrator. Three bugs are fixed: blank receipt printing, the cashier screen scrolling sideways after a sale, and the count table not refreshing after saving a line. The four older browser tests are updated. Type checking, lint, 52 unit tests and 11 browser tests (Edge) passed. Four questions for ASH are in [open questions](docs/OPEN_QUESTIONS.md). Details are in each phase guide under «Hands-on check on 9 December 2026». No thermal printer test yet.
+
 ## What the next agent inherits
 
 | Work | Last verified state |
@@ -18,6 +20,7 @@
 
 ## Resume here
 
+1. ASH reviews and pushes `phase-5-hands-on-fixes`, answers the four point-of-sale questions, and prints one receipt on the shop's thermal printer. Then start the Phase 6 business review.
 1. Phase 5: ASH reviews and commits the branch. Then, on development, sign in as the administrator to set the approval code and receipt settings. Sign in as a cashier to open a shift, sell with a split payment, sell below the minimum with the code, print and reprint, edit and cancel, and close. Check the screens at phone width. Four older browser tests need their login and preview wording updated after the screen simplification. Next eligible phase: 6.
 1. Phase 4: sign in to development as the administrator, create a purchase order, receive it in two invoices (one paid, one on credit), return an item for credit and pay the second invoice, then let ASH review the screens. Record the result in the [Phase 4 handoff](docs/phases/04-purchasing-and-suppliers.md#implemented-on-8-december-2026). Next eligible phase: 5 (financial foundation and point of sale).
 1. Phase 3: sign in to development as the administrator, add an item with a roll unit, record opening stock, run a partial count and print a label, then let ASH review the screens. Record the result in the [Phase 3 handoff](docs/phases/03-product-and-inventory.md#implemented-on-7-december-2026). The label printer model is still open.

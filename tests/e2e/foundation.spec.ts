@@ -10,6 +10,9 @@ test("cashier can navigate and get Arabic opening balance feedback by keyboard",
 
   const balance = page.getByRole("textbox", { name: "رصيد بداية الوردية" });
   const submit = page.getByRole("button", { name: "تحقق من الرصيد" });
+  // The header's home link comes first, then the balance field.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "الرئيسية" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(balance).toBeFocused();
   await page.keyboard.press("Tab");
@@ -45,7 +48,7 @@ test("signed-out visitors land on the login page from the root", async ({
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "تسجيل دخول الموظفين" }),
+    page.getByRole("heading", { name: "تسجيل الدخول", level: 1 }),
   ).toBeVisible();
 });
 

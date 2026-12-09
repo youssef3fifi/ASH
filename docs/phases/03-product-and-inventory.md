@@ -77,6 +77,11 @@ Work is on branch `phase-3-product-and-inventory`.
 
 **Open items.** Label printer model and paper size (see [open questions](../OPEN_QUESTIONS.md)). Supplier returns of damaged stock and purchase cost warnings arrive with Phase 4. Count surpluses for items with no stock history enter at zero cost.
 
+
+### Hands-on check on 9 December 2026
+
+Signed in to development as the administrator: added «سلك نحاس اختبار يدوي» sold by the metre with a 100-metre roll, recorded 2 rolls of opening stock, ran a partial count (195 m, a 5 m shortage) and approved it, and previewed a 38 × 25 mm label. All worked. Fixed on branch `phase-5-hands-on-fixes`: after saving a count line the table kept the old values until a reload. Still open: on a new item the price and alert labels say «للقطعة» until it is saved, and a label for an item without a barcode prints only the name and code.
+
 ## Reference documents
 
 [Inventory Rules](../INVENTORY_RULES.md) · [Database Schema](../DATABASE_SCHEMA.md) · [Testing](../TESTING.md)

@@ -75,6 +75,11 @@ Work is on branch `phase-4-purchasing-and-suppliers`.
 
 **Open items.** See [open questions](../OPEN_QUESTIONS.md): the drawer can go below zero until Phase 5 shifts exist; freight is assumed to be charged by the supplier on the same invoice; a failed attachment record can leave an unlinked file in storage.
 
+
+### Hands-on check on 9 December 2026
+
+Signed in to development as the administrator: created order PO-00003 for 4 rolls, received 1 roll paid from the owner's pocket (PUR-00006) and 3 rolls on credit (PUR-00007), returned 1 roll for supplier credit (PR-00002), and paid PUR-00007 with 2,800 of credit and 5,600 cash. Stock (495 m), supplier credit and fund movements matched. No bug found. Notes: cancelling an order has no confirmation step, the attachment picker shows the browser's English «Choose File», and a supplier payment from the drawer is allowed even when the drawer has less cash.
+
 ## Reference documents
 
 [Inventory Rules](../INVENTORY_RULES.md) · [Financial Rules](../FINANCIAL_RULES.md) · [Open Questions](../OPEN_QUESTIONS.md)
