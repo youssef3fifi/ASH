@@ -5,6 +5,10 @@ import {
   FilePlus2,
   HandCoins,
   Banknote,
+  CalendarClock,
+  ClipboardPlus,
+  Contact,
+  PackageCheck,
   PackagePlus,
   ReceiptText,
   ScanBarcode,
@@ -12,8 +16,10 @@ import {
   TriangleAlert,
   Truck,
   UsersRound,
+  Wrench,
 } from "lucide-react";
-import type { ComponentType, SVGProps } from "react";
+import Link from "next/link";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { NavTile } from "@/components/nav-tile";
 import { StatTile } from "@/components/stat-tile";
 import { StatusMessage } from "@/components/ui/status-message";
@@ -23,6 +29,12 @@ import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
 import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
 import { loadStockLevels } from "@/modules/inventory/queries";
+import { customerReadCodes, debtReadCodes } from "@/modules/maintenance/access";
+import {
+  arrivedProducts,
+  loadCustomerDebts,
+  loadProductRequests,
+} from "@/modules/maintenance/queries";
 import { loadSuppliers } from "@/modules/purchasing/queries";
 import { OpenShiftForm } from "@/modules/sales/open-shift-form";
 import { salesMessage, shiftLabel } from "@/modules/sales/labels";
@@ -80,6 +92,42 @@ async function purchasingNumbers(
   };
 }
 
+async function maintenanceNumbers(
+  supabase: Awaited<ReturnType<typeof requireEmployee>>["supabase"],
+  seesDebts: boolean,
+) {
+  const [ready, visits, debts] = await Promise.all([
+    supabase
+      .from("repair_jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "workshop")
+      .in("status", ["repaired", "not_repaired"]),
+    supabase
+      .from("repair_jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "home")
+      .in("status", ["booked", "in_progress"]),
+    seesDebts ? loadCustomerDebts(supabase) : null,
+  ]);
+  return {
+    ready: ready.count ?? 0,
+    visits: visits.count ?? 0,
+    owed: debts
+      ? debts.reduce((sum, row) => sum + Number(row.balance), 0)
+      : null,
+  };
+}
+
+async function arrivedRequestCount(
+  supabase: Awaited<ReturnType<typeof requireEmployee>>["supabase"],
+) {
+  const requests = await loadProductRequests(supabase, { waiting: true });
+  const arrived = await arrivedProducts(supabase, requests);
+  return requests.filter(
+    (request) => request.product_id && arrived.has(request.product_id),
+  ).length;
+}
+
 export default async function WorkspacePage({
   searchParams,
 }: {
@@ -95,12 +143,23 @@ export default async function WorkspacePage({
   const canSell = permissions.has("sales.checkout");
   const readsSales =
     permissions.has("sales.read_own") || permissions.has("sales.read_others");
-  const [low, purchasing, shift] = await Promise.all([
+  const readsRepairs = permissions.has("repairs.read_all");
+  const readsCustomers = customerReadCodes.some((code) =>
+    permissions.has(code),
+  );
+  const [low, purchasing, shift, repairs, arrived] = await Promise.all([
     lowStockCount(supabase),
     canPurchase ? purchasingNumbers(supabase) : null,
     permissions.has("shifts.manage_own")
       ? loadOpenShift(supabase, employee.id)
       : null,
+    readsRepairs
+      ? maintenanceNumbers(
+          supabase,
+          debtReadCodes.some((code) => permissions.has(code)),
+        )
+      : null,
+    readsCustomers ? arrivedRequestCount(supabase) : 0,
   ]);
   const needsShift = permissions.has("shifts.manage_own") && !shift;
   const today = new Intl.DateTimeFormat("ar-EG", {
@@ -109,6 +168,50 @@ export default async function WorkspacePage({
   }).format(new Date());
 
   const tiles: Tile[] = [
+    ...(permissions.has("repairs.read_assigned")
+      ? [
+          {
+            href: "/workspace/tasks",
+            title: "مهامي",
+            text: "الأجهزة والزيارات اللي عليك.",
+            icon: ClipboardList,
+            tone: "bg-primary-soft text-primary",
+          },
+        ]
+      : []),
+    ...(permissions.has("repairs.intake")
+      ? [
+          {
+            href: "/workspace/maintenance/new",
+            title: "طلب صيانة",
+            text: "استلام جهاز أو حجز زيارة.",
+            icon: ClipboardPlus,
+            tone: "bg-accent-soft text-[#8a5a12]",
+          },
+        ]
+      : []),
+    ...(readsRepairs
+      ? [
+          {
+            href: "/workspace/maintenance",
+            title: "الصيانة",
+            text: "الورشة والزيارات والقطع.",
+            icon: Wrench,
+            tone: "bg-info-soft text-info",
+          },
+        ]
+      : []),
+    ...(readsCustomers
+      ? [
+          {
+            href: "/workspace/customers",
+            title: "العملاء",
+            text: "الحساب والشكاوى والطلبات.",
+            icon: Contact,
+            tone: "bg-success-soft text-success",
+          },
+        ]
+      : []),
     ...(canSell && shift
       ? [
           {
@@ -215,6 +318,74 @@ export default async function WorkspacePage({
       : []),
   ];
 
+  // At most four numbers: repairs first, then stock and purchasing.
+  const stats: ReactNode[] = [
+    ...(repairs
+      ? [
+          <StatTile
+            key="ready"
+            label="جاهزة للتسليم"
+            value={formatQuantity(repairs.ready)}
+            href="/workspace/maintenance?view=ready"
+            icon={PackageCheck}
+          />,
+          <StatTile
+            key="visits"
+            label="زيارات مفتوحة"
+            value={formatQuantity(repairs.visits)}
+            href="/workspace/maintenance/home-visits"
+            icon={CalendarClock}
+          />,
+          ...(repairs.owed !== null
+            ? [
+                <StatTile
+                  key="owed"
+                  label="فلوس على العملاء"
+                  value={formatMoney(repairs.owed)}
+                  href="/workspace/customers/debts"
+                  icon={HandCoins}
+                  tone={repairs.owed > 0 ? "danger" : "neutral"}
+                />,
+              ]
+            : []),
+        ]
+      : []),
+    <StatTile
+      key="low"
+      label="أصناف قربت تخلص"
+      value={formatQuantity(low)}
+      href="/workspace/inventory?view=low"
+      icon={TriangleAlert}
+      tone={low ? "danger" : "neutral"}
+    />,
+    ...(purchasing
+      ? [
+          <StatTile
+            key="suppliers"
+            label="علينا للموردين"
+            value={formatMoney(purchasing.owed)}
+            href="/workspace/purchasing/suppliers"
+            icon={HandCoins}
+            tone={purchasing.owed > 0 ? "danger" : "neutral"}
+          />,
+          <StatTile
+            key="unpaid"
+            label="فواتير آجل"
+            value={formatQuantity(purchasing.unpaid)}
+            href="/workspace/purchasing?view=unpaid"
+            icon={ReceiptText}
+          />,
+          <StatTile
+            key="orders"
+            label="أوامر شراء مفتوحة"
+            value={formatQuantity(purchasing.openOrders)}
+            href="/workspace/purchasing/orders"
+            icon={ClipboardList}
+          />,
+        ]
+      : []),
+  ];
+
   return (
     <WorkspaceShell
       title={`أهلاً، ${employee.display_name}`}
@@ -233,38 +404,18 @@ export default async function WorkspacePage({
           <OpenShiftForm />
         </section>
       )}
+      {arrived > 0 && (
+        <Link
+          href="/workspace/customers/requests"
+          className="mb-6 flex max-w-xl items-center gap-2 rounded-lg border border-success/25 bg-success-soft px-3.5 py-3 text-sm font-semibold text-success"
+        >
+          <PackageCheck aria-hidden className="size-5 shrink-0" />
+          {`${formatQuantity(arrived)} طلب صنف وصل المخزن. كلم العملاء.`}
+        </Link>
+      )}
       <section aria-label="أرقام النهارده" className="mb-8">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile
-            label="أصناف قربت تخلص"
-            value={formatQuantity(low)}
-            href="/workspace/inventory?view=low"
-            icon={TriangleAlert}
-            tone={low ? "danger" : "neutral"}
-          />
-          {purchasing && (
-            <>
-              <StatTile
-                label="علينا للموردين"
-                value={formatMoney(purchasing.owed)}
-                href="/workspace/purchasing/suppliers"
-                icon={HandCoins}
-                tone={purchasing.owed > 0 ? "danger" : "neutral"}
-              />
-              <StatTile
-                label="فواتير آجل"
-                value={formatQuantity(purchasing.unpaid)}
-                href="/workspace/purchasing?view=unpaid"
-                icon={ReceiptText}
-              />
-              <StatTile
-                label="أوامر شراء مفتوحة"
-                value={formatQuantity(purchasing.openOrders)}
-                href="/workspace/purchasing/orders"
-                icon={ClipboardList}
-              />
-            </>
-          )}
+          {stats.slice(0, 4)}
         </div>
       </section>
 
