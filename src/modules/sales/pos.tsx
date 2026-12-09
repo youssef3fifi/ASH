@@ -502,7 +502,9 @@ export function PointOfSale({
             key={printId}
             title="الإيصال"
             src={`/receipt/${printId}?print=1`}
-            className="pointer-events-none fixed -left-[9999px] h-px w-px opacity-0"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-none fixed bottom-0 left-0 size-px opacity-0"
           />
         )}
       </section>
