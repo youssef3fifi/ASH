@@ -51,6 +51,7 @@ import {
   type PosProduct,
 } from "./cart";
 import { invoiceLabel, paymentMethodLabels, salesMessage } from "./labels";
+import { SerialPicker, splitSerials } from "./serial-picker";
 
 export type PriceListChoice = { id: number; name: string };
 
@@ -83,7 +84,7 @@ function productLine(product: PosProduct): CartLine {
     quantity: "1",
     price: "",
     lineDiscount: "",
-    serials: "",
+    serials: product.scanned_serial ?? "",
   };
 }
 
@@ -177,6 +178,30 @@ export function PointOfSale({
     (product: PosProduct) => {
       setLines((current) => {
         const unit = product.scanned_unit_id ?? product.base_unit_id;
+        const serial = product.scanned_serial;
+        if (product.serialized && serial) {
+          const same = current.findIndex(
+            (line) => line.product?.id === product.id,
+          );
+          if (same >= 0) {
+            const held = splitSerials(current[same].serials);
+            if (
+              held.some((entry) => entry.toUpperCase() === serial.toUpperCase())
+            )
+              return current;
+            // Put the scanned one first so the auto-fill keeps it.
+            const serials = [serial, ...held];
+            return current.map((line, index) =>
+              index === same
+                ? {
+                    ...line,
+                    serials: serials.join("\n"),
+                    quantity: String(serials.length),
+                  }
+                : line,
+            );
+          }
+        }
         const existing = current.findIndex(
           (line) =>
             line.kind === "product" &&
@@ -862,22 +887,28 @@ export function PointOfSale({
                       </p>
                     </div>
                     {line.product?.serialized && (
-                      <label className="mt-2 grid gap-1">
-                        <span className="text-xs font-bold text-muted-foreground">
-                          السيريال (واحد لكل قطعة)
-                        </span>
-                        <textarea
-                          dir="ltr"
-                          rows={1}
-                          value={line.serials}
-                          onChange={(event) =>
+                      <div className="mt-2">
+                        <SerialPicker
+                          productId={line.product.id}
+                          count={
+                            (Number(line.quantity) || 0) * (unit?.factor ?? 1)
+                          }
+                          value={splitSerials(line.serials)}
+                          held={line.heldSerials}
+                          onChange={(serials) =>
                             updateLine(line.key, {
-                              serials: event.target.value,
+                              serials: serials.join("\n"),
                             })
                           }
-                          className="min-h-11 rounded-lg border border-input bg-background px-3 py-2"
+                          onCountChange={(count) =>
+                            updateLine(line.key, {
+                              quantity: String(
+                                Math.max(count, 1) / (unit?.factor ?? 1),
+                              ),
+                            })
+                          }
                         />
-                      </label>
+                      </div>
                     )}
                     {below && (
                       <p className="mt-2 text-sm font-bold text-[#8a5a12]">

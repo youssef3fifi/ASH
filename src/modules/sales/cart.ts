@@ -3,6 +3,7 @@
 // cashier the same numbers before they press pay, and validates what the
 // server action receives.
 
+import { foldSearch, fuzzyFilter } from "../../lib/search";
 import { isUuid, parseAmount } from "../inventory/parse";
 
 export const paymentMethods = [
@@ -31,6 +32,8 @@ export type PosProduct = {
   min_price: number | null;
   exact: boolean;
   scanned_unit_id: number | null;
+  /** The serial number that was scanned, when the search was a serial. */
+  scanned_serial?: string | null;
   available: number;
   /** Present on the sale screen's cards, not on search results. */
   category_id?: string | null;
@@ -49,28 +52,20 @@ export type CartLine = {
   price: string;
   lineDiscount: string;
   serials: string;
+  /** Serials an invoice being revised already holds (back in stock on save). */
+  heldSerials?: string[];
 };
 
-/** Lower-case text with Arabic digits and letter variants folded, for matching. */
-export function foldSearch(value: string) {
-  return value
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .toLowerCase()
-    .trim();
-}
+export { foldSearch };
 
-/** Items whose name or code contains every typed word, code matches first. */
+/** Items matching every typed word (typos forgiven), exact code first. */
 export function filterProducts(products: PosProduct[], term: string) {
-  const words = foldSearch(term).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return products;
-  const matches = products.filter((product) => {
-    const text = foldSearch(`${product.name} ${product.sku}`);
-    return words.every((word) => text.includes(word));
-  });
   const code = foldSearch(term);
+  const matches = fuzzyFilter(
+    products,
+    term,
+    (product) => `${product.name} ${product.sku}`,
+  );
   return matches.sort(
     (a, b) =>
       Number(foldSearch(b.sku) === code) - Number(foldSearch(a.sku) === code),

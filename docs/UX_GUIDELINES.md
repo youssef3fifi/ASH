@@ -29,6 +29,7 @@ This guideline changes how screens look and behave. It never changes a business 
 
 - Show the name, the one or two numbers people act on, and a status badge. Everything else lives on the detail page. Tables have at most five columns, except account statements; extra facts go as a small grey line under the main value.
 - Put a search box above any list that can grow past one screen. Filters are a few chips, not dropdowns, when there are four or fewer choices.
+- Every search is forgiving and live: use `LiveSearch` (list pages) or `SuggestInput` (pickers inside forms) with `src/lib/search.ts`, or the database's `search_customers` / `search_products`. The list follows the box as people type (no search button), names from existing data are suggested under the box, and partial words, any word order, one typo, and Arabic letter variants (أ/إ/ا, ة/ه, ى/ي) still match.
 - Lists of things (items, suppliers, counts) are rows of cards that wrap on a phone. Wide tables scroll sideways only when the numbers must line up, such as statements.
 - An empty list shows one friendly sentence and the button to add the first entry.
 
@@ -38,6 +39,7 @@ This guideline changes how screens look and behave. It never changes a business 
 - Use sensible defaults, so most forms can be saved after filling two or three fields.
 - One column on a phone and at most two on a desktop.
 - Labels are short. A hint is one small line under the field, never a paragraph. Rules that need a paragraph go inside a closed `MoreDetails` titled with the question they answer.
+- Never make people type what the system already knows. Serial numbers being sold or issued are picked from the serials in stock (`SerialPicker`, filled in automatically to match the quantity); scanning a serial in the cashier's search adds the item with that serial.
 - Rare or risky actions (corrections, returns, write-offs, imports) sit in their own closed section or tab, never open by default.
 
 ## 6. Words

@@ -1,12 +1,14 @@
 "use client";
 
 import { Plus, Save, Trash2 } from "lucide-react";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useState } from "react";
+import { SuggestInput } from "@/components/suggest-input";
 import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
+import { fuzzyFilter } from "@/lib/search";
 import type { FormState } from "@/modules/purchasing/actions";
 import {
   cashSourceLabels,
@@ -115,19 +117,12 @@ function LineEditor({
   units: { id: number; name: string }[];
   mode: "invoice" | "order";
 }) {
-  const listId = useId();
-  const byLabel = new Map(products.map((p) => [productLabel(p), p]));
   const byId = new Map(products.map((p) => [p.id, p]));
   const update = (key: number, patch: Partial<Row>) =>
     setRows(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   return (
     <div className="grid gap-3">
-      <datalist id={listId}>
-        {products.map((product) => (
-          <option key={product.id} value={productLabel(product)} />
-        ))}
-      </datalist>
       {rows.map((row, index) => {
         const product = row.product_id ? byId.get(row.product_id) : undefined;
         return (
@@ -172,18 +167,39 @@ function LineEditor({
                   label="الصنف (اكتب الاسم أو الكود)"
                   className="sm:col-span-3"
                 >
-                  <Input
-                    list={listId}
+                  <SuggestInput
                     value={
                       product && !row.search
                         ? productLabel(product)
                         : row.search
                     }
                     disabled={Boolean(row.order_line_id)}
-                    onChange={(e) => {
-                      const found = byLabel.get(e.target.value);
+                    onValueChange={(text) =>
                       update(row.key, {
-                        search: found ? "" : e.target.value,
+                        search: text,
+                        product_id: undefined,
+                        unit_id: "",
+                      })
+                    }
+                    suggestions={
+                      row.search.trim()
+                        ? fuzzyFilter(
+                            products,
+                            row.search,
+                            (p) => `${p.title} ${p.sku}`,
+                          )
+                            .slice(0, 8)
+                            .map((p) => ({
+                              key: p.id,
+                              label: p.title,
+                              hint: p.sku,
+                            }))
+                        : []
+                    }
+                    onPick={(choice) => {
+                      const found = byId.get(choice.key);
+                      update(row.key, {
+                        search: "",
                         product_id: found?.id,
                         unit_id: found ? String(found.baseUnitId) : "",
                       });

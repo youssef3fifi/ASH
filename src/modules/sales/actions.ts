@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEmployee } from "@/lib/employee-session";
+import type { Suggestion } from "@/components/suggest-input";
 import {
   databaseErrorCode,
   isUuid,
@@ -119,14 +120,32 @@ export async function findCustomers(term: string): Promise<CustomerOption[]> {
   const { supabase } = await requireEmployee();
   const search = typeof term === "string" ? term.trim().slice(0, 60) : "";
   if (search.length < 2) return [];
-  const digits = normalizeDigits(search).replace(/-/g, "");
-  const query = supabase.from("customers").select("id, name, phone").limit(8);
-  const { data } = /^\+?\d{3,15}$/.test(digits)
-    ? await query.like("phone", `%${digits}%`).returns<CustomerOption[]>()
-    : await query
-        .ilike("name", `%${search.replace(/[%_\\]/g, "\\$&")}%`)
-        .returns<CustomerOption[]>();
-  return data ?? [];
+  const { data } = await supabase.rpc("search_customers", {
+    term: search,
+    max_rows: 8,
+  });
+  return (data ?? []) as CustomerOption[];
+}
+
+/** Customer names for the customers list's search box; a tap opens the file. */
+export async function customerSuggestions(term: string): Promise<Suggestion[]> {
+  return (await findCustomers(term)).map((customer) => ({
+    key: customer.id,
+    label: customer.name,
+    hint: customer.phone,
+    href: `/workspace/customers/${customer.id}`,
+  }));
+}
+
+/** Serial numbers in stock for one item, oldest first. */
+export async function availableSerials(productId: string): Promise<string[]> {
+  const { supabase } = await requireEmployee();
+  if (!isUuid(productId)) return [];
+  const { data, error } = await supabase.rpc("available_serials", {
+    target_product: productId,
+  });
+  if (error || !Array.isArray(data)) return [];
+  return data as string[];
 }
 
 export async function addCustomer(

@@ -1,8 +1,8 @@
-import { ReceiptText, ScanBarcode, Search } from "lucide-react";
+import { ReceiptText, ScanBarcode } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { LiveSearch } from "@/components/live-search";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { formatMoney } from "@/modules/inventory/labels";
@@ -51,22 +51,13 @@ export default async function SalesPage({
           {message.text}
         </StatusMessage>
       )}
-      <form role="search" className="mb-4 flex max-w-md gap-2">
-        <label htmlFor="invoice-search" className="sr-only">
-          رقم الفاتورة
-        </label>
-        <Input
-          id="invoice-search"
-          name="q"
-          inputMode="numeric"
-          defaultValue={params.q ?? ""}
-          placeholder="رقم الفاتورة"
-        />
-        <button type="submit" className={buttonClass("secondary", "min-h-12")}>
-          <Search aria-hidden />
-          بحث
-        </button>
-      </form>
+      <LiveSearch
+        initial={params.q ?? ""}
+        inputMode="numeric"
+        placeholder="رقم الفاتورة"
+        label="رقم الفاتورة"
+        className="max-w-md"
+      />
 
       {rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground">

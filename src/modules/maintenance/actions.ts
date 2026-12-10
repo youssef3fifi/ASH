@@ -725,24 +725,19 @@ export async function findItems(term: string): Promise<ProductOption[]> {
   const { supabase } = await requireEmployee();
   const search = typeof term === "string" ? term.trim().slice(0, 60) : "";
   if (search.length < 2) return [];
-  const pattern = `%${search.replace(/[%_\\,()]/g, "")}%`;
-  const { data } = await supabase
-    .from("products")
-    .select("id, name, variant_label, sku, serialized")
-    .eq("active", true)
-    .or(`name.ilike.${pattern},sku.ilike.${pattern}`)
-    .order("name")
-    .limit(10)
-    .returns<
-      {
-        id: string;
-        name: string;
-        variant_label: string | null;
-        sku: string;
-        serialized: boolean;
-      }[]
-    >();
-  return (data ?? []).map((row) => ({
+  // Forgiving match (typos, letter variants, any word order), best first.
+  const { data } = await supabase.rpc("search_products", {
+    term: search,
+    max_rows: 10,
+  });
+  const rows = (data ?? []) as {
+    id: string;
+    name: string;
+    variant_label: string | null;
+    sku: string;
+    serialized: boolean;
+  }[];
+  return rows.map((row) => ({
     id: row.id,
     name: row.variant_label ? `${row.name} ${row.variant_label}` : row.name,
     sku: row.sku,

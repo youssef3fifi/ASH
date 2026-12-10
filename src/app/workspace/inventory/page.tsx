@@ -1,12 +1,13 @@
-import { PackagePlus, Search, TriangleAlert } from "lucide-react";
+import { PackagePlus, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
+import { LiveSearch, ParamSelect } from "@/components/live-search";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
+import { searchScore } from "@/lib/search";
 import {
   formatMoney,
   formatQuantity,
@@ -70,8 +71,10 @@ export default async function InventoryPage({
     references.priceLists.find((list) => list.code === "retail") ??
     references.priceLists[0];
 
-  const query = normalizeDigits(params.q ?? "").toLowerCase();
-  const rawQuery = (params.q ?? "").trim().toLowerCase();
+  const query = normalizeDigits(params.q ?? "").trim();
+  const rawQuery = (params.q ?? "").trim();
+  const searchText = (product: Product) =>
+    `${productTitle(product)} ${product.sku} ${product.brand ?? ""}`;
   const view = params.view ?? "active";
   const barcodesByProduct = Map.groupBy(
     barcodes.data ?? [],
@@ -95,16 +98,22 @@ export default async function InventoryPage({
       if (params.category && product.category_id !== params.category)
         return false;
       if (!rawQuery) return true;
-      const text =
-        `${productTitle(product)} ${product.sku} ${product.brand ?? ""}`.toLowerCase();
       return (
-        text.includes(rawQuery) ||
-        (query && product.sku.toLowerCase().includes(query)) ||
+        searchScore(rawQuery, searchText(product)) > 0 ||
         (barcodesByProduct.get(product.id) ?? []).some(
           (entry) => entry.value === (query || rawQuery),
         )
       );
-    });
+    })
+    .sort((a, b) =>
+      rawQuery
+        ? searchScore(rawQuery, searchText(b.product)) -
+          searchScore(rawQuery, searchText(a.product))
+        : 0,
+    );
+  const suggestions = (products.data ?? [])
+    .filter((product) => product.active)
+    .map((product) => productTitle(product));
   const lowCount = (products.data ?? []).filter((product) => {
     const available = Number(levels.get(product.id)?.available ?? 0);
     return (
@@ -156,39 +165,30 @@ export default async function InventoryPage({
         </StatusMessage>
       )}
 
-      <form className="mb-3 flex flex-wrap gap-2">
-        {view !== "active" && <input type="hidden" name="view" value={view} />}
-        <label className="relative min-w-0 flex-1 basis-64">
-          <span className="sr-only">بحث</span>
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            name="q"
-            defaultValue={params.q}
-            placeholder="اسم الصنف أو الكود أو امسح الباركود"
-            className="min-h-12 pr-10"
-            autoFocus
-          />
-        </label>
+      <div className="mb-3 flex flex-wrap items-start gap-2">
+        <LiveSearch
+          initial={params.q ?? ""}
+          options={suggestions}
+          placeholder="اسم الصنف أو الكود أو امسح الباركود"
+          label="بحث عن صنف"
+          autoFocus
+          className="mb-0 min-w-0 flex-1 basis-64"
+        />
         {references.categories.length > 0 && (
-          <Select
-            name="category"
-            defaultValue={params.category ?? ""}
-            aria-label="التصنيف"
-            className="min-h-12"
-          >
-            <option value="">كل التصنيفات</option>
-            {references.categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {categoryNames.get(category.id)}
-              </option>
-            ))}
-          </Select>
+          <ParamSelect
+            param="category"
+            value={params.category ?? ""}
+            label="التصنيف"
+            choices={[
+              { value: "", label: "كل التصنيفات" },
+              ...references.categories.map((category) => ({
+                value: category.id,
+                label: categoryNames.get(category.id) ?? category.name,
+              })),
+            ]}
+          />
         )}
-        <button className={buttonClass("primary", "min-h-12")}>بحث</button>
-      </form>
+      </div>
 
       <nav aria-label="عرض" className="mb-4 flex flex-wrap gap-2">
         {views.map((entry) => (

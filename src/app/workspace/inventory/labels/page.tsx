@@ -5,6 +5,7 @@ import { Input, Select } from "@/components/ui/input";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireEmployee } from "@/lib/employee-session";
 import { grantedPermissions } from "@/lib/permissions";
+import { fuzzyFilter } from "@/lib/search";
 import { BarcodeSvg } from "@/modules/inventory/barcode-svg";
 import { formatMoney } from "@/modules/inventory/labels";
 import { isUuid } from "@/modules/inventory/parse";
@@ -61,7 +62,7 @@ export default async function LabelsPage({
     redirect("/workspace/inventory");
 
   const selected = [params.product ?? []].flat().filter(isUuid).slice(0, 50);
-  const query = (first(params.q) ?? "").trim().toLowerCase();
+  const query = (first(params.q) ?? "").trim();
   const sizeKey = first(params.size) ?? "38x25";
   const preset = sizes[sizeKey];
   const width = preset?.width ?? clampNumber(first(params.width), 38, 20, 120);
@@ -153,13 +154,11 @@ export default async function LabelsPage({
   });
   const totalLabels = labels.reduce((sum, entry) => sum + entry.copies, 0);
   const matches = query
-    ? (products.data ?? [])
-        .filter((product) =>
-          `${productTitle(product)} ${product.sku}`
-            .toLowerCase()
-            .includes(query),
-        )
-        .slice(0, 30)
+    ? fuzzyFilter(
+        products.data ?? [],
+        query,
+        (product) => `${productTitle(product)} ${product.sku}`,
+      ).slice(0, 30)
     : [];
 
   return (
