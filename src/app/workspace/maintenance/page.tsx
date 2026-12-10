@@ -68,7 +68,7 @@ export default async function WorkshopPage({
         active={view}
         basePath="/workspace/maintenance"
       />
-      <JobList jobs={jobs} staff={staff} empty="مفيش أجهزة هنا." showMoney />
+      <JobList jobs={jobs} staff={staff} empty="مفيش أجهزة هنا." />
     </WorkspaceShell>
   );
 }

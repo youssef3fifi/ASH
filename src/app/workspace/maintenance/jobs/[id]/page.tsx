@@ -512,11 +512,6 @@ export default async function JobPage({
                 <form action={saveRepairPrice} className="space-y-3">
                   <Hidden job={job.id} back={back} />
                   <RepairPriceFields
-                    quoted={
-                      job.quoted_price === null
-                        ? null
-                        : Number(job.quoted_price)
-                    }
                     labor={Number(job.labor_charge)}
                     inspection={Number(job.inspection_charge)}
                     partsTotal={
@@ -907,14 +902,6 @@ export default async function JobPage({
           <div className="space-y-4">
             <Panel title="الحساب">
               <dl className="divide-y divide-border text-sm">
-                <Fact
-                  label="السعر اللي اتقال للعميل"
-                  value={
-                    job.quoted_price === null
-                      ? "لسه"
-                      : formatMoney(job.quoted_price)
-                  }
-                />
                 {!invoiced && (
                   <Fact
                     label="الحساب لحد دلوقتي"

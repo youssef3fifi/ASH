@@ -1,7 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { formatMoney } from "@/modules/inventory/labels";
 import { jobLabel, jobStatus, visitWindow } from "./labels";
 import type { Job, StaffMember } from "./queries";
 import { nameOf } from "./queries";
@@ -11,12 +10,10 @@ export function JobList({
   jobs,
   staff,
   empty,
-  showMoney = false,
 }: {
   jobs: Job[];
   staff: Map<string, StaffMember>;
   empty: string;
-  showMoney?: boolean;
 }) {
   if (jobs.length === 0)
     return (
@@ -58,9 +55,6 @@ export function JobList({
                 )}
                 <p className="text-sm text-muted-foreground">
                   الفني: {nameOf(staff, job.main_technician_id)}
-                  {showMoney && job.quoted_price !== null
-                    ? ` · المتفق عليه ${formatMoney(job.quoted_price)}`
-                    : ""}
                 </p>
               </div>
               <ChevronLeft

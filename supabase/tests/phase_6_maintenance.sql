@@ -215,19 +215,16 @@ begin
 end;
 $$;
 
--- A higher price needs "customer agreed" and a note.
+-- The technician prices the repair freely: no customer-approval step
+-- (Eslam, 2026-12-10, migration 20261210213150).
 do $$
 declare job uuid := pg_temp.id_of('job');
 begin
   perform pg_temp.tech1();
   -- 400 labor + 50 inspection + 2 x 120 parts = 690, above the 500 told.
-  perform pg_temp.expect_error(format('select public.save_repair_price(%L, %L, gen_random_uuid())', job,
-    jsonb_build_object('labor_charge', '400')), 'ASH:needs_customer_approval');
-  perform public.save_repair_price(job, jsonb_build_object('labor_charge', '400', 'customer_agreed', true,
-    'note', 'Customer agreed by phone'), gen_random_uuid());
-  if (select quoted_price from public.repair_jobs where id = job) <> 690
-      or pg_temp.job_events(job, 'price_increase') <> 1 then
-    raise exception 'The approved increase was not recorded';
+  perform public.save_repair_price(job, jsonb_build_object('labor_charge', '400'), gen_random_uuid());
+  if (select quoted_price from public.repair_jobs where id = job) <> 690 then
+    raise exception 'The new price was not recorded';
   end if;
   perform public.set_repair_status(job, 'under_repair', null, gen_random_uuid());
   perform pg_temp.expect_error(format('select public.set_repair_status(%L, %L, null, gen_random_uuid())', job,

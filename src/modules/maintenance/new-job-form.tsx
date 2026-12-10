@@ -326,12 +326,6 @@ export function NewJobForm({
             <Input name="specs" maxLength={500} />
           </Field>
           <Field
-            label="السعر اللي اتقال للعميل"
-            hint="لو السعر زاد بعد كده هنطلب موافقة العميل."
-          >
-            <Input name="quoted_price" inputMode="decimal" />
-          </Field>
-          <Field
             label="الكشف"
             hint={`الافتراضي ${kind === "home" ? fees.home : fees.workshop} جنيه.`}
           >

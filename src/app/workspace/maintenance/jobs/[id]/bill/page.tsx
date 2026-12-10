@@ -37,7 +37,7 @@ export default async function BillPage({
         jobId={job.id}
         labor={Number(job.labor_charge)}
         inspection={Number(job.inspection_charge)}
-        quoted={job.quoted_price === null ? null : Number(job.quoted_price)}
+        quoted={null}
         parts={parts
           .filter(
             (part) =>
