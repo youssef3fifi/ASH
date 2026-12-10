@@ -531,7 +531,7 @@ export function PointOfSale({
             src={`/receipt/${printId}?print=1`}
             aria-hidden
             tabIndex={-1}
-            className="pointer-events-none fixed bottom-0 left-0 size-px opacity-0"
+            className="pointer-events-none fixed top-0 -left-[200mm] h-[200mm] w-[80mm] opacity-0"
           />
         )}
       </section>

@@ -34,18 +34,20 @@ export default async function ReceiptPage({
   ]);
   if (!loaded) notFound();
   const { invoice, lines, payments } = loaded;
-  const width = shop.receipt_width === 58 ? 58 : 80;
+  // Thermal heads print 48 mm of a 58 mm roll and 72 mm of an 80 mm one. A
+  // wider receipt makes the browser shrink it to fit, which prints tiny text.
+  const width = shop.receipt_width === 58 ? 48 : 72;
 
   return (
     <main
-      className="receipt print-area mx-auto bg-white p-3 text-[12px] leading-snug text-black"
+      className="receipt print-area mx-auto bg-white p-3 text-[14px] leading-snug font-medium text-black"
       style={{ width: `${width}mm` }}
     >
-      <style>{`@page { size: ${width}mm auto; margin: 0; }
-        @media print { body { background: #fff !important; } .receipt { padding: 2mm; } }`}</style>
+      <style>{`@page { margin: 0; }
+        @media print { body { background: #fff !important; } .receipt { padding: 0; } }`}</style>
       <PrintOnLoad enabled={query.print === "1"} />
       <header className="text-center">
-        <h1 className="text-[15px] font-extrabold">{shop.shop_name}</h1>
+        <h1 className="text-[18px] font-extrabold">{shop.shop_name}</h1>
         {shop.phone && <p dir="ltr">{shop.phone}</p>}
         {shop.address && <p>{shop.address}</p>}
       </header>
@@ -74,12 +76,12 @@ export default async function ReceiptPage({
               <span>{formatMoney(line.net_amount)}</span>
             </p>
             {Number(line.line_discount) > 0 && (
-              <p className="text-[10px]">
+              <p className="text-[12px]">
                 خصم {formatMoney(line.line_discount)}
               </p>
             )}
             {line.serials?.length > 0 && (
-              <p dir="ltr" className="text-end text-[10px]">
+              <p dir="ltr" className="text-end text-[12px]">
                 {line.serials.join(", ")}
               </p>
             )}
@@ -100,7 +102,7 @@ export default async function ReceiptPage({
             </div>
           </>
         )}
-        <div className="flex justify-between text-[14px] font-extrabold">
+        <div className="flex justify-between text-[17px] font-extrabold">
           <dt>الإجمالي</dt>
           <dd>{formatMoney(invoice.total)}</dd>
         </div>
