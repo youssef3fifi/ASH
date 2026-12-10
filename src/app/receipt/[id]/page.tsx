@@ -128,6 +128,14 @@ export default async function ReceiptPage({
       {shop.receipt_footer && (
         <p className="text-center">{shop.receipt_footer}</p>
       )}
+      {/* Blank paper after the receipt so it can be torn off without cutting
+          the text. The dot keeps thermal drivers from trimming the space. */}
+      <div
+        aria-hidden
+        className="hidden h-[15mm] items-end justify-center print:flex"
+      >
+        .
+      </div>
       <PrintButton />
     </main>
   );
