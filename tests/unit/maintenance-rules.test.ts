@@ -17,7 +17,7 @@ const uuid = "0f8fad5b-d9cb-469f-a165-70867728950e";
 describe("job statuses", () => {
   it("follows the workshop flow", () => {
     expect(nextStatuses("workshop", "received")).toEqual([
-      "under_repair",
+      "repaired",
       "not_repaired",
       "cancelled",
     ]);

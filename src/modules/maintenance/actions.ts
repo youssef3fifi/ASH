@@ -41,14 +41,38 @@ function jobPath(id: string, tab?: string) {
 }
 
 /** Calls a database command and returns to `back` with its result. */
+type Supabase = Awaited<ReturnType<typeof requireEmployee>>["supabase"];
+
+/**
+ * A workshop job moves to «قيد الصيانة» on its own once someone works on it
+ * (diagnosis, price or parts), so nobody has to press «بدء الصيانة».
+ * Best effort: if it can't move, the job just stays where it was.
+ */
+async function startWorkIfReceived(supabase: Supabase, target: string) {
+  const { data } = await supabase
+    .from("repair_jobs")
+    .select("kind, status")
+    .eq("id", target)
+    .maybeSingle<{ kind: string; status: string }>();
+  if (data?.kind !== "workshop" || data.status !== "received") return;
+  await supabase.rpc("set_repair_status", {
+    target,
+    new_status: "under_repair",
+    note: null,
+    key: null,
+  });
+}
+
 async function run(
   back: string,
   command: string,
   args: Record<string, unknown>,
   success: string,
+  { startsWork }: { startsWork?: string } = {},
 ): Promise<never> {
   const { supabase } = await requireEmployee(true);
   const { error } = await supabase.rpc(command, args);
+  if (!error && startsWork) await startWorkIfReceived(supabase, startsWork);
   revalidatePath("/workspace", "layout");
   redirect(withStatus(back, error ? databaseErrorCode(error) : success));
 }
@@ -342,7 +366,10 @@ export async function updateJobDetails(form: FormData) {
       redirect(withStatus(back, "invalid"));
     payload.expected_date = value || null;
   }
-  await run(back, "update_repair_job", { target, payload }, "job_saved");
+  const working = Boolean(payload.diagnosis || payload.repair_details);
+  await run(back, "update_repair_job", { target, payload }, "job_saved", {
+    startsWork: working ? target : undefined,
+  });
 }
 
 export async function setJobStatus(form: FormData) {
@@ -353,6 +380,11 @@ export async function setJobStatus(form: FormData) {
   const note = optionalText(form.get("note"), 500);
   if (!/^[a-z_]{3,20}$/.test(status) || note === undefined)
     redirect(withStatus(back, "invalid"));
+  // «تم الإصلاح» straight from «تم الاستلام»: pass through «قيد الصيانة».
+  if (status === "repaired") {
+    const { supabase } = await requireEmployee(true);
+    await startWorkIfReceived(supabase, target);
+  }
   await run(
     back,
     "set_repair_status",
@@ -477,6 +509,7 @@ export async function saveRepairPrice(form: FormData) {
     "save_repair_price",
     { target, payload, key: key(form) },
     "price_saved",
+    { startsWork: target },
   );
 }
 
@@ -505,6 +538,7 @@ export async function requestPart(form: FormData) {
       key: key(form),
     },
     "part_requested",
+    { startsWork: target },
   );
 }
 

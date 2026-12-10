@@ -149,7 +149,7 @@ export const jobStatus: Record<string, { label: string; tone: BadgeTone }> = {
 };
 
 export const statusActionLabels: Record<string, string> = {
-  under_repair: "بدء الصيانة",
+  under_repair: "رجوع للصيانة",
   repaired: "تم الإصلاح",
   not_repaired: "لم يتم الإصلاح",
   cancelled: "إلغاء",

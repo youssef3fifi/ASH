@@ -23,7 +23,9 @@ export type JobStatus =
 
 const transitions: Record<JobKind, Record<string, JobStatus[]>> = {
   workshop: {
-    received: ["under_repair", "not_repaired", "cancelled"],
+    // «قيد الصيانة» starts on its own when someone works on the job, so the
+    // only forward step offered here is «تم الإصلاح».
+    received: ["repaired", "not_repaired", "cancelled"],
     under_repair: ["repaired", "not_repaired", "cancelled"],
     repaired: ["under_repair"],
     not_repaired: ["under_repair"],
@@ -34,7 +36,7 @@ const transitions: Record<JobKind, Record<string, JobStatus[]>> = {
   },
 };
 
-/** Statuses a person may move the job to by hand (same list as the database). */
+/** Statuses offered as buttons; the database also allows received -> under_repair. */
 export function nextStatuses(kind: JobKind, status: string): JobStatus[] {
   return transitions[kind][status] ?? [];
 }
