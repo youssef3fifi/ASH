@@ -3,6 +3,8 @@ import {
   buildPayload,
   filterProducts,
   foldSearch,
+  repeatedSerialLine,
+  serialsOnOtherLines,
   splitDiscount,
   summarize,
   tender,
@@ -205,6 +207,39 @@ describe("live product filter", () => {
     const nail2 = { ...product, id: "4", name: "LMP holder", sku: "LMP-H" };
     expect(filterProducts([nail2, lamp], "lmp").map((item) => item.id)).toEqual(
       ["3", "4"],
+    );
+  });
+});
+
+describe("serials across cart lines", () => {
+  const compressor = { id: "c" };
+  it("lists the serials the other lines of the same item hold", () => {
+    const lines = [
+      { key: "a", product: compressor, serials: "SN-001\nSN-002" },
+      { key: "b", product: compressor, serials: "SN-003" },
+      { key: "c", product: { id: "x" }, serials: "SN-009" },
+    ];
+    expect(serialsOnOtherLines(lines, "b", "c")).toEqual(["SN-001", "SN-002"]);
+    expect(serialsOnOtherLines(lines, "a", "c")).toEqual(["SN-003"]);
+  });
+
+  it("finds the line that repeats a serial of the same item", () => {
+    expect(
+      repeatedSerialLine([
+        { product_id: "p", serials: ["SN-001"] },
+        { kind: "service", description: "تركيب" },
+        { product_id: "p", serials: ["sn-001 "] },
+      ]),
+    ).toBe(3);
+    expect(
+      repeatedSerialLine([
+        { product_id: "p", serials: ["SN-001"] },
+        { product_id: "q", serials: ["SN-001"] },
+        { product_id: "p", serials: ["SN-002"] },
+      ]),
+    ).toBeNull();
+    expect(repeatedSerialLine([{ product_id: "p", serials: ["A", "a"] }])).toBe(
+      1,
     );
   });
 });

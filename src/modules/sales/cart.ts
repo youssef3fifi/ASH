@@ -58,6 +58,46 @@ export type CartLine = {
 
 export { foldSearch };
 
+/** Serial numbers kept as one newline-separated string by the forms. */
+export function splitSerials(text: string) {
+  return text
+    .split(/[\n,،]+/)
+    .map((serial) => serial.trim())
+    .filter(Boolean);
+}
+
+/** Serials of the same item already picked on the other given lines. */
+export function serialsOnOtherLines(
+  lines: { key: string; product?: { id: string }; serials: string }[],
+  key: string,
+  productId: string,
+) {
+  return lines
+    .filter((line) => line.key !== key && line.product?.id === productId)
+    .flatMap((line) => splitSerials(line.serials));
+}
+
+/**
+ * The line number (from 1) that repeats a serial of the same item, either
+ * inside itself or from an earlier line, or null when every serial is used
+ * once. A serial can only be sold once, so such a payload is refused.
+ */
+export function repeatedSerialLine(lines: object[]) {
+  const seen = new Set<string>();
+  for (const [index, entry] of lines.entries()) {
+    const line = entry as { product_id?: unknown; serials?: unknown };
+    if (typeof line.product_id !== "string" || !Array.isArray(line.serials))
+      continue;
+    for (const serial of line.serials) {
+      if (typeof serial !== "string" || !serial.trim()) continue;
+      const id = `${line.product_id}|${serial.trim().toUpperCase()}`;
+      if (seen.has(id)) return index + 1;
+      seen.add(id);
+    }
+  }
+  return null;
+}
+
 /** Items matching every typed word (typos forgiven), exact code first. */
 export function filterProducts(products: PosProduct[], term: string) {
   const code = foldSearch(term);
@@ -308,10 +348,7 @@ export function buildPayload(input: {
         quantity: String(quantity),
         unit_price: price === null ? null : String(price),
         line_discount: lineDiscount,
-        serials: line.serials
-          .split(/[\n,،]+/)
-          .map((serial) => serial.trim())
-          .filter(Boolean),
+        serials: splitSerials(line.serials),
       });
     }
   }

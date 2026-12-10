@@ -44,6 +44,7 @@ import {
   filterProducts,
   listPrice,
   paymentMethods,
+  serialsOnOtherLines,
   summarize,
   tender,
   type CartLine,
@@ -202,12 +203,13 @@ export function PointOfSale({
             );
           }
         }
+        // Same item again: one more on its line. For a serialized item the
+        // picker then adds the next oldest serial no other line holds.
         const existing = current.findIndex(
           (line) =>
             line.kind === "product" &&
             line.product?.id === product.id &&
-            line.unitId === unit &&
-            !product.serialized,
+            line.unitId === unit,
         );
         if (existing >= 0) {
           return current.map((line, index) =>
@@ -895,6 +897,16 @@ export function PointOfSale({
                           }
                           value={splitSerials(line.serials)}
                           held={line.heldSerials}
+                          blocked={serialsOnOtherLines(
+                            lines,
+                            line.key,
+                            line.product.id,
+                          )}
+                          claimed={serialsOnOtherLines(
+                            lines.slice(0, index),
+                            line.key,
+                            line.product.id,
+                          )}
                           onChange={(serials) =>
                             updateLine(line.key, {
                               serials: serials.join("\n"),
