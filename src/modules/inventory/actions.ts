@@ -156,7 +156,9 @@ function productPayload(form: FormData) {
     min_price: minPrice,
     low_stock_threshold: threshold,
     warranty_days: warranty,
-    active: form.get("active") !== "false",
+    // The form sends a hidden "false" before the checkbox's "true", so read
+    // every value: a ticked box means active; a new product has no field.
+    active: !form.has("active") || form.getAll("active").includes("true"),
     units,
     prices,
   };
