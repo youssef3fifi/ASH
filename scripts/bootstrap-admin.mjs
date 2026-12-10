@@ -13,17 +13,18 @@ if (
   displayName.trim().length > 120
 ) {
   console.error(
-    'Usage: node --env-file=.env.local scripts/bootstrap-admin.mjs email "Display name"',
+    'Usage: node --env-file=.env.local scripts/bootstrap-admin.mjs email "Display name"\n' +
+      "For production, point --env-file at a private file holding the production URL and secret key.",
   );
   process.exit(1);
 }
-if (
-  url !== "https://otjiidenyfwehxpeaycr.supabase.co" ||
-  !key ||
-  !/^sb_secret_[\w-]+$/.test(key)
-) {
+const projects = [
+  "https://otjiidenyfwehxpeaycr.supabase.co", // development
+  "https://tmcnjamaijrlolmokirq.supabase.co", // production
+];
+if (!projects.includes(url) || !key || !/^sb_secret_[\w-]+$/.test(key)) {
   console.error(
-    "Set the development project URL and its server-only SUPABASE_SECRET_KEY in .env.local.",
+    "Set an ASH project URL and its server-only SUPABASE_SECRET_KEY in the env file.",
   );
   process.exit(1);
 }
