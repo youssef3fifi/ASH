@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Barcode,
   ClipboardCheck,
   ClipboardList,
@@ -39,6 +40,9 @@ import {
 } from "@/modules/maintenance/queries";
 import { moneyMessage } from "@/modules/money/labels";
 import { pendingHandoverCount } from "@/modules/money/queries";
+import { readsReports } from "@/modules/reports/access";
+import { AdminDashboard } from "@/modules/reports/admin-dashboard";
+import { resolveRange } from "@/modules/reports/range";
 import { loadSuppliers } from "@/modules/purchasing/queries";
 import { OpenShiftForm } from "@/modules/sales/open-shift-form";
 import { salesMessage, shiftLabel } from "@/modules/sales/labels";
@@ -135,10 +139,16 @@ async function arrivedRequestCount(
 export default async function WorkspacePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    range?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const { supabase, employee } = await requireEmployee();
-  const status = (await searchParams).status;
+  const query = await searchParams;
+  const status = query.status;
   const message = salesMessage(status) ?? moneyMessage(status);
   const permissions = await grantedPermissions(supabase, employee);
   const canPurchase = permissions.has("purchasing.manage");
@@ -153,6 +163,8 @@ export default async function WorkspacePage({
     permissions.has(code),
   );
   const receivesCash = permissions.has("finance.receive_custody");
+  // The admin dashboard replaces the four home numbers (Phase 8).
+  const dashboard = permissions.has("reports.read");
   const [low, purchasing, shift, repairs, arrived, handovers] =
     await Promise.all([
       lowStockCount(supabase),
@@ -324,6 +336,17 @@ export default async function WorkspacePage({
           },
         ]
       : []),
+    ...(readsReports(permissions)
+      ? [
+          {
+            href: "/workspace/reports",
+            title: "التقارير",
+            text: "المبيعات والأرباح والمخزون والحسابات.",
+            icon: BarChart3,
+            tone: "bg-info-soft text-info",
+          },
+        ]
+      : []),
     ...(employee.role === "admin"
       ? [
           {
@@ -441,11 +464,19 @@ export default async function WorkspacePage({
           {`${formatQuantity(handovers)} تسليم فلوس من فني مستني تأكيدك.`}
         </Link>
       )}
-      <section aria-label="أرقام النهارده" className="mb-8">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.slice(0, 4)}
-        </div>
-      </section>
+      {dashboard ? (
+        <AdminDashboard
+          supabase={supabase}
+          permissions={permissions}
+          range={resolveRange(query)}
+        />
+      ) : (
+        <section aria-label="أرقام النهارده" className="mb-8">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {stats.slice(0, 4)}
+          </div>
+        </section>
+      )}
 
       <h2 className="mb-4 text-lg font-bold">عايز تعمل إيه؟</h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

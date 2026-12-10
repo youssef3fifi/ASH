@@ -7,11 +7,14 @@ export function PageTabs({
   active,
   basePath,
   label,
+  hrefFor,
 }: {
   tabs: { value: string; label: string }[];
   active: string;
   basePath: string;
   label: string;
+  /** The address of a tab, when it is not `?tab=` on `basePath`. */
+  hrefFor?: (value: string) => string;
 }) {
   if (tabs.length < 2) return null;
   return (
@@ -23,7 +26,13 @@ export function PageTabs({
         {tabs.map((tab, index) => (
           <li key={tab.value}>
             <Link
-              href={index === 0 ? basePath : `${basePath}?tab=${tab.value}`}
+              href={
+                hrefFor
+                  ? hrefFor(tab.value)
+                  : index === 0
+                    ? basePath
+                    : `${basePath}?tab=${tab.value}`
+              }
               aria-current={tab.value === active ? "page" : undefined}
               scroll={false}
               className={cn(

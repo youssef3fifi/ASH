@@ -1,6 +1,6 @@
 # ASH project handoff
 
-**Checkpoint · 8 December 2026 (Cairo).** Phases 1 to 3 are merged. Phase 4 (purchasing and suppliers) is implemented on branch `phase-4-purchasing-and-suppliers`, applied on development and its database acceptance test passed. The Phase 3 and Phase 4 screens have not yet been clicked through live.
+**Checkpoint · 10 December 2026 (Cairo).** Active phase: 8 (uncommitted, see below). Earlier: **8 December 2026.** Phases 1 to 3 are merged. Phase 4 (purchasing and suppliers) is implemented on branch `phase-4-purchasing-and-suppliers`, applied on development and its database acceptance test passed. The Phase 3 and Phase 4 screens have not yet been clicked through live.
 
 **Simpler screens · 8 December 2026.** On branch `ux-simplification` (from the Phase 4 commit), uncommitted: a menu bar on every signed-in page, section tabs, a new home screen, item and supplier pages split into tabs, and shorter forms with «تفاصيل أكثر». No business rule, permission or database change. Type checking, lint, 39 unit tests and the production build passed, and ASH's signed-in screens were checked on desktop and phone width. Every future screen follows the [simple screens guideline](docs/UX_GUIDELINES.md).
 
@@ -20,6 +20,15 @@
 
 The [Phase 7 migration](supabase/migrations/20261209222413_phase_7_returns_custody_and_commissions.sql) is applied on development only. These passed: type checking, lint, 78 unit tests, the production build, 32 browser tests (Edge), the [SQL acceptance test](supabase/tests/phase_7_returns_custody_commissions.sql) and a signed-in cashier check at 375 px. Not yet done: a live return or warranty claim (development has no paid sale), and signed-in runs as a technician and as the administrator. See the [Phase 7 handoff](docs/phases/07-returns-custody-and-commissions.md#implemented-on-10-december-2026).
 
+**Phase 8 · 10 December 2026.** On branch `phase-8-reports-and-notifications` (from `main` 9705597), uncommitted for ASH. It adds:
+
+- the administrator dashboard on the home screen (today, yesterday, week, month or two dates; every card opens its records);
+- «التقارير» with 21 reports, each with Excel (.xlsx with number cells) and an A4 print page for «Save as PDF»;
+- in-app notifications with a bell and unread count, created by database triggers;
+- a cost-alert percent setting (default 5%).
+
+The [Phase 8 migration](supabase/migrations/20261210090000_phase_8_reports_and_notifications.sql) is applied on development only. These passed: the [SQL acceptance test](supabase/tests/phase_8_reports_notifications.sql), type checking, lint, 106 unit tests, the production build and 39 browser tests (Edge; the new 375 px test needed a longer wait for the dev server). Not yet done: a signed-in run as the administrator, opening an exported file in Excel and saving a print as PDF. See the [Phase 8 handoff](docs/phases/08-reports-and-notifications.md#implemented-on-10-december-2026).
+
 ## What the next agent inherits
 
 | Work | Last verified state |
@@ -32,6 +41,13 @@ The [Phase 7 migration](supabase/migrations/20261209222413_phase_7_returns_custo
 
 ## Resume here
 
+1. Phase 8: ASH reviews and commits `phase-8-reports-and-notifications`. Then, on development, as the administrator:
+   - check the home dashboard for today and this month, and open a few cards;
+   - open «التقارير», download one Excel file and print one report to PDF, and compare their totals with the screen;
+   - give a cashier one report under «الموظفين» and check they see it without cost or profit;
+   - buy an item at a higher cost and sell stock below its minimum, then check the bell.
+
+   ASH then answers the Phase 8 assumptions in [open questions](docs/OPEN_QUESTIONS.md#phase-8-assumptions). Next eligible phase: 9.
 1. Phase 7: ASH reviews and commits `phase-7-returns-custody-and-commissions`. Then, on development:
    - As the administrator: set each employee's plan under «الموظفين» → «العمولة» and the repair warranty default.
    - As a cashier: sell an item, return part of it, and claim warranty on it.

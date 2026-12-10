@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  BarChart3,
   Banknote,
+  Bell,
   ClipboardList,
   Contact,
   House,
@@ -41,6 +43,7 @@ export type NavAccess = {
   purchasing: boolean;
   funds: boolean;
   employees: boolean;
+  reports: boolean;
 };
 
 function sections(access: NavAccess): NavItem[] {
@@ -74,10 +77,39 @@ function sections(access: NavAccess): NavItem[] {
     ...(access.funds
       ? [{ href: "/workspace/funds", label: "الخزنة", icon: Banknote }]
       : []),
+    ...(access.reports
+      ? [{ href: "/workspace/reports", label: "التقارير", icon: BarChart3 }]
+      : []),
     ...(access.employees
       ? [{ href: "/workspace/employees", label: "الموظفين", icon: UsersRound }]
       : []),
   ];
+}
+
+const unreadFormat = new Intl.NumberFormat("ar-EG");
+
+/** The bell with the unread count, on every signed-in page. */
+function NotificationBell({ unread }: { unread: number }) {
+  const label =
+    unread > 0 ? `التنبيهات، ${unreadFormat.format(unread)} جديد` : "التنبيهات";
+  return (
+    <Link
+      href="/workspace/notifications"
+      aria-label={label}
+      title={label}
+      className="relative inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary-soft hover:text-primary"
+    >
+      <Bell aria-hidden className="size-6" />
+      {unread > 0 && (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs leading-5 font-bold text-white"
+        >
+          {unread > 99 ? "+٩٩" : unreadFormat.format(unread)}
+        </span>
+      )}
+    </Link>
+  );
 }
 
 function accountLinks(access: NavAccess): NavItem[] {
@@ -113,10 +145,13 @@ export function AppNav({
   name,
   role,
   access,
+  unread,
 }: {
   name: string;
   role: string;
   access: NavAccess;
+  /** Unread notifications for the bell. */
+  unread: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -183,6 +218,7 @@ export function AppNav({
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBell unread={unread} />
             <details className="group relative hidden md:block">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
                 <Avatar name={name} className="size-9 text-sm" />

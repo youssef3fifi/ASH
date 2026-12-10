@@ -40,5 +40,9 @@
 | The cashier may return within 14 days of the invoice; later only the administrator or `sales.return_late` | Eslam confirmed on 9 December 2026. Refunds go at the line's price after discount; damaged returns go to damaged stock. | ASH changes the window. |
 | Repair warranty days: a default in settings, editable per job, printed on the repair invoice | Eslam confirmed on 9 December 2026. | ASH wants warranty by device type. |
 | A technician starts a cash handover; the cashier confirms the amount actually received; the rest stays in the technician's custody | Eslam confirmed on 9 December 2026. Funds and revenue do not change; only the account moves. | ASH wants the administrator to confirm handovers. |
+| Reports and the administrator dashboard are for the administrator; one report at a time can be given to an employee by permission override; cost and profit figures need `finance.read_costs` / `finance.read_profits` on screen and in exports | Eslam confirmed on 10 December 2026. The database checks each report permission and blanks or refuses cost and profit figures. | ASH wants a manager role with all reports. |
+| «PDF» export is a print-ready A4 page (RTL, Cairo font) saved with the browser's «Save as PDF»; no PDF library on the server | Eslam confirmed on 10 December 2026. Arabic shaping is the browser's. | ASH wants PDFs emailed or stored. |
+| A purchase cost increase notifies only above an administrator-set percent (default 5%) | Eslam confirmed on 10 December 2026. The new cost is compared with the latest earlier lot of the item. | ASH wants alerts per supplier or per item. |
+| Low stock notifies once per drop; no new alert until the item is restocked above its minimum and drops again | Eslam confirmed on 10 December 2026. | ASH wants a daily reminder. |
 
 Hosting plan details, fiscal workflow, hardware and unapproved business policies remain in [open questions](OPEN_QUESTIONS.md).

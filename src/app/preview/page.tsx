@@ -1,4 +1,10 @@
-import { LogIn, MonitorSmartphone, ReceiptText, Wrench } from "lucide-react";
+import {
+  BarChart3,
+  LogIn,
+  MonitorSmartphone,
+  ReceiptText,
+  Wrench,
+} from "lucide-react";
 import { NavTile } from "@/components/nav-tile";
 import { WorkspaceShell } from "@/components/workspace-shell";
 
@@ -37,6 +43,15 @@ export default function PreviewIndexPage() {
               text="شاشة الفني على الموبايل."
               icon={Wrench}
               tone="bg-accent-soft text-[#8a5a12]"
+            />
+          </li>
+          <li>
+            <NavTile
+              href="/preview/reports"
+              title="لوحة المدير"
+              text="الأرقام وجدول تقرير بأرقام تجريبية."
+              icon={BarChart3}
+              tone="bg-success-soft text-success"
             />
           </li>
         </ul>
