@@ -235,16 +235,24 @@ const dayFormat = new Intl.DateTimeFormat("ar-EG", {
   timeZone: "UTC",
 });
 
-/** «السبت ٢٠ ديسمبر، من ١٠:٠٠ ص لـ ٢:٠٠ م». */
-export function visitWindow(
-  date: string | null,
-  start: string | null,
-  end: string | null,
-) {
+/** «السبت ٢٠ ديسمبر، الساعة ١٠:٠٠ ص». */
+export function visitWindow(date: string | null, start: string | null) {
   if (!date) return "—";
   const day = dayFormat.format(new Date(`${date}T00:00:00Z`));
-  if (!start || !end) return day;
-  const time = (value: string) =>
-    timeFormat.format(new Date(`1970-01-01T${value.slice(0, 5)}:00Z`));
-  return `${day}، من ${time(start)} لـ ${time(end)}`;
+  if (!start) return day;
+  const time = timeFormat.format(
+    new Date(`1970-01-01T${start.slice(0, 5)}:00Z`),
+  );
+  return `${day}، الساعة ${time}`;
+}
+
+/**
+ * The visit has one time now. The database still keeps a time window, so the
+ * end is filled in as one hour after the visit time (never past midnight).
+ */
+export function visitEnd(start: string) {
+  const [h, m] = start.split(":").map(Number);
+  const minutes = h * 60 + m + 60;
+  if (minutes >= 24 * 60) return "23:59:59";
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }

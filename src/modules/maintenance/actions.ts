@@ -13,6 +13,7 @@ import {
 } from "@/modules/inventory/parse";
 import { paymentMethods, repeatedSerialLine } from "@/modules/sales/cart";
 import { validateBillPayload } from "./payload";
+import { visitEnd } from "./labels";
 
 function text(form: FormData, field: string) {
   const value = form.get(field);
@@ -313,11 +314,10 @@ export async function createJob(form: FormData) {
     redirect(withStatus(backWithKind, "invalid_amount"));
   const date = text(form, "appointment_date");
   const start = text(form, "window_start");
-  const end = text(form, "window_end");
   const expected = text(form, "expected_date");
   const dateOk = (value: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value);
   const timeOk = (value: string) => !value || /^\d{2}:\d{2}$/.test(value);
-  if (!dateOk(date) || !dateOk(expected) || !timeOk(start) || !timeOk(end))
+  if (!dateOk(date) || !dateOk(expected) || !timeOk(start))
     redirect(withStatus(backWithKind, "invalid"));
   const technician = uuidField(form, "technician_id");
   const { data, error } = await supabase.rpc("create_repair_job", {
@@ -330,7 +330,7 @@ export async function createJob(form: FormData) {
       inspection_charge: inspection ? money(form, "inspection_charge") : null,
       appointment_date: date || null,
       window_start: start || null,
-      window_end: end || null,
+      window_end: start ? visitEnd(start) : null,
       expected_date: expected || null,
       technician_id: technician,
     },
@@ -399,13 +399,8 @@ export async function rescheduleVisit(form: FormData) {
   const back = backPath(form, jobPath(target));
   const date = text(form, "appointment_date");
   const start = text(form, "window_start");
-  const end = text(form, "window_end");
   const reason = optionalText(form.get("reason"), 500);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !/^\d{2}:\d{2}$/.test(start) ||
-    !/^\d{2}:\d{2}$/.test(end)
-  )
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(start))
     redirect(withStatus(back, "appointment_required"));
   if (!reason) redirect(withStatus(back, "reason_required"));
   await run(
@@ -415,7 +410,7 @@ export async function rescheduleVisit(form: FormData) {
       target,
       new_date: date,
       new_start: start,
-      new_end: end,
+      new_end: visitEnd(start),
       reason,
       key: key(form),
     },

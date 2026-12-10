@@ -277,14 +277,9 @@ export function NewJobForm({
           <Field label="اليوم">
             <Input type="date" name="appointment_date" required />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="من الساعة">
-              <Input type="time" name="window_start" required />
-            </Field>
-            <Field label="لحد الساعة">
-              <Input type="time" name="window_end" required />
-            </Field>
-          </div>
+          <Field label="وقت الزيارة">
+            <Input type="time" name="window_start" required />
+          </Field>
           {addresses.length > 0 && (
             <Field label="عنوان محفوظ">
               <Select

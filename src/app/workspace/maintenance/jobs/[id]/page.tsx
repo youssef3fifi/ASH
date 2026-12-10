@@ -279,7 +279,6 @@ export default async function JobPage({
                       value={visitWindow(
                         job.appointment_date,
                         job.window_start,
-                        job.window_end,
                       )}
                     />
                     <Fact label="العنوان" value={job.address_text ?? "—"} />
@@ -415,24 +414,14 @@ export default async function JobPage({
                         defaultValue={job.appointment_date ?? ""}
                       />
                     </Field>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label="من">
-                        <Input
-                          type="time"
-                          name="window_start"
-                          required
-                          defaultValue={job.window_start?.slice(0, 5)}
-                        />
-                      </Field>
-                      <Field label="لحد">
-                        <Input
-                          type="time"
-                          name="window_end"
-                          required
-                          defaultValue={job.window_end?.slice(0, 5)}
-                        />
-                      </Field>
-                    </div>
+                    <Field label="وقت الزيارة">
+                      <Input
+                        type="time"
+                        name="window_start"
+                        required
+                        defaultValue={job.window_start?.slice(0, 5)}
+                      />
+                    </Field>
                     <Field label="السبب">
                       <Input name="reason" required maxLength={500} />
                     </Field>

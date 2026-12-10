@@ -46,11 +46,7 @@ export function JobList({
                 </p>
                 {job.kind === "home" && (
                   <p className="text-sm text-muted-foreground">
-                    {visitWindow(
-                      job.appointment_date,
-                      job.window_start,
-                      job.window_end,
-                    )}
+                    {visitWindow(job.appointment_date, job.window_start)}
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">

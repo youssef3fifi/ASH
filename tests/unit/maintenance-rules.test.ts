@@ -186,3 +186,12 @@ describe("bill payload", () => {
     ).toBeNull();
   });
 });
+
+describe("visitEnd", () => {
+  it("fills the hidden window end one hour after the visit time", async () => {
+    const { visitEnd } = await import("@/modules/maintenance/labels");
+    expect(visitEnd("10:00")).toBe("11:00");
+    expect(visitEnd("09:45")).toBe("10:45");
+    expect(visitEnd("23:30")).toBe("23:59:59");
+  });
+});
