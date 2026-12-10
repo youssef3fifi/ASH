@@ -45,6 +45,7 @@ begin
   if ash_private.search_score('مروه', 'مروة') = 0 or ash_private.search_score('احمد', 'أحمد') = 0 then
     raise exception 'Letter variants are not folded';
   end if;
+  if ash_private.search_score('فلتر ميه', 'فلتر مياه تجربة') = 0 then raise exception 'Short word missing a letter failed'; end if;
   if ash_private.search_score('ثلاجه', 'كمبروسر شارب') > 0 then raise exception 'Unrelated word matched'; end if;
   if ash_private.search_score('01012', 'ahmed 01099') > 0 then raise exception 'Numbers must not match with typos'; end if;
 end;

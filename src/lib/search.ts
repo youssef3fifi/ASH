@@ -42,7 +42,8 @@ const wordBreak = /[\s\-_/.,()،+]+/;
 /**
  * 0 when some typed word is missing from the text. Otherwise the average of
  * 3 (a word starts with it), 2 (it appears inside the text) or 1 (one typo
- * away, two for words of seven letters or more). Numbers never match by typo.
+ * away, two for words of seven letters or more; a three-letter word may miss
+ * one letter of a four-letter word). Numbers never match by typo.
  */
 export function searchScore(term: string, text: string) {
   const typed = foldSearch(term).split(" ").filter(Boolean);
@@ -64,6 +65,15 @@ export function searchScore(term: string, text: string) {
               levenshtein(word, candidate),
               levenshtein(word, [...candidate].slice(0, length).join("")),
             ) <= allowed,
+        );
+        if (near) best = 1;
+      } else if (length === 3 && /[^0-9]/.test(word)) {
+        // A short word missing one letter, e.g. «ميه» for «مياه».
+        const near = words.some(
+          (candidate) =>
+            [...candidate].length === 4 &&
+            candidate[0] === word[0] &&
+            levenshtein(word, candidate) === 1,
         );
         if (near) best = 1;
       }

@@ -26,6 +26,8 @@ describe("forgiving search", () => {
     expect(searchScore("ثلاجه", "كمبروسر شارب")).toBe(0);
     expect(searchScore("01012", "ahmed 01099")).toBe(0);
     expect(searchScore("ابو", "اب")).toBe(0);
+    expect(searchScore("فلتر ميه", "فلتر مياه تجربة")).toBe(2);
+    expect(searchScore("ميه", "منها")).toBe(0);
   });
 
   it("ranks better matches first and keeps order on ties", () => {
