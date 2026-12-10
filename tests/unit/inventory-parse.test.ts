@@ -22,6 +22,9 @@ describe("inventory input parsing", () => {
     expect(parseAmount("-3")).toBeNull();
     expect(parseAmount("abc")).toBeNull();
     expect(parseAmount("0.0001", { decimals: 4 })).toBe(0.0001);
+    expect(parseAmount("30", { decimals: 0 })).toBe(30);
+    expect(parseAmount("٣٠", { decimals: 0 })).toBe(30);
+    expect(parseAmount("30.5", { decimals: 0 })).toBeNull();
   });
 
   it("separates missing text from text that is too long", () => {

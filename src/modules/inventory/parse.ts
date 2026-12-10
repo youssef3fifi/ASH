@@ -23,7 +23,9 @@ export function parseAmount(
         ? normalizeDigits(input)
         : "";
   if (!text) return null;
-  if (!new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`).test(text)) return null;
+  // Whole numbers only when decimals is 0 (a `{1,0}` quantifier is a SyntaxError).
+  const fraction = decimals > 0 ? `(\\.\\d{1,${decimals}})?` : "";
+  if (!new RegExp(`^\\d+${fraction}$`).test(text)) return null;
   const value = Number(text);
   if (!Number.isFinite(value) || value > max) return null;
   if (value === 0 && !allowZero) return null;
