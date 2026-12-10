@@ -68,6 +68,7 @@ import {
 import { accountLabels, paymentMethodLabels } from "@/modules/sales/labels";
 import { formatDateTime, requireAnyPermission } from "@/modules/sales/session";
 import { PaymentFields } from "@/modules/maintenance/payment-fields";
+import { RepairPriceFields } from "@/modules/maintenance/repair-price-fields";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -507,55 +508,24 @@ export default async function JobPage({
             )}
 
             {canWork && open && !invoiced && (
-              <Panel title="السعر">
-                <dl className="text-sm">
-                  <Fact
-                    label="اتقال للعميل"
-                    value={
-                      job.quoted_price === null
-                        ? "لسه"
-                        : formatMoney(job.quoted_price)
-                    }
-                  />
-                  <Fact label="الحساب دلوقتي" value={formatMoney(estimate)} />
-                </dl>
+              <Panel title="حساب الصيانة">
                 <form action={saveRepairPrice} className="space-y-3">
                   <Hidden job={job.id} back={back} />
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="المصنعية">
-                      <Input
-                        name="labor_charge"
-                        inputMode="decimal"
-                        defaultValue={String(Number(job.labor_charge))}
-                      />
-                    </Field>
-                    <Field label="الكشف">
-                      <Input
-                        name="inspection_charge"
-                        inputMode="decimal"
-                        defaultValue={String(Number(job.inspection_charge))}
-                      />
-                    </Field>
-                  </div>
-                  <MoreDetails title="العميل وافق على سعر أعلى">
-                    <div className="space-y-3">
-                      <label className="flex min-h-11 items-center gap-2 font-bold">
-                        <input
-                          type="checkbox"
-                          name="customer_agreed"
-                          className="size-5"
-                        />
-                        العميل وافق
-                      </label>
-                      <Field label="ملاحظة (مين كلمه وإزاي)">
-                        <Input name="note" maxLength={500} />
-                      </Field>
-                      <Field label="السعر الجديد اللي اتقال (اختياري)">
-                        <Input name="quoted_price" inputMode="decimal" />
-                      </Field>
-                    </div>
-                  </MoreDetails>
-                  <SubmitButton className="w-full">حفظ السعر</SubmitButton>
+                  <RepairPriceFields
+                    quoted={
+                      job.quoted_price === null
+                        ? null
+                        : Number(job.quoted_price)
+                    }
+                    labor={Number(job.labor_charge)}
+                    inspection={Number(job.inspection_charge)}
+                    partsTotal={
+                      estimate -
+                      Number(job.labor_charge) -
+                      Number(job.inspection_charge)
+                    }
+                  />
+                  <SubmitButton className="w-full">حفظ الحساب</SubmitButton>
                 </form>
               </Panel>
             )}
@@ -938,7 +908,7 @@ export default async function JobPage({
             <Panel title="الحساب">
               <dl className="divide-y divide-border text-sm">
                 <Fact
-                  label="اتقال للعميل"
+                  label="السعر اللي اتقال للعميل"
                   value={
                     job.quoted_price === null
                       ? "لسه"
@@ -946,7 +916,10 @@ export default async function JobPage({
                   }
                 />
                 {!invoiced && (
-                  <Fact label="الحساب دلوقتي" value={formatMoney(estimate)} />
+                  <Fact
+                    label="الحساب لحد دلوقتي"
+                    value={formatMoney(estimate)}
+                  />
                 )}
                 <Fact label="عربون لسه متخصمش" value={formatMoney(deposits)} />
               </dl>
