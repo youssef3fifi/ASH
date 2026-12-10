@@ -11,6 +11,7 @@ import { formatMoney } from "@/modules/inventory/labels";
 import { parseAmount } from "@/modules/inventory/parse";
 import { findProducts } from "@/modules/sales/actions";
 import type { PosProduct } from "@/modules/sales/cart";
+import { SerialPicker, splitSerials } from "@/modules/sales/serial-picker";
 import { paymentMethodLabels } from "@/modules/sales/labels";
 import { finalizeBill } from "./actions";
 import { maintenanceMessage } from "./labels";
@@ -163,7 +164,7 @@ export function BillForm({
         product,
         quantity: "1",
         price: price === undefined || price === null ? "" : String(price),
-        serials: "",
+        serials: product.scanned_serial ?? "",
       },
     ]);
     setTerm("");
@@ -199,10 +200,7 @@ export function BillForm({
             unit_id: null,
             quantity: line.quantity,
             unit_price: line.price,
-            serials: line.serials
-              .split(/[\n,،]+/)
-              .map((serial) => serial.trim())
-              .filter(Boolean),
+            serials: splitSerials(line.serials),
           })),
           payments: [
             { method: "cash", amount: cash || "0" },
@@ -367,18 +365,19 @@ export function BillForm({
                   </label>
                 </div>
                 {line.product.serialized && (
-                  <label className="grid gap-1 text-sm">
-                    السيريالات
-                    <textarea
-                      dir="ltr"
-                      rows={2}
-                      value={line.serials}
-                      onChange={(event) =>
-                        updateLine(line.key, { serials: event.target.value })
-                      }
-                      className="rounded-lg border border-input bg-background p-2"
-                    />
-                  </label>
+                  <SerialPicker
+                    productId={line.product.id}
+                    count={Number(line.quantity) || 0}
+                    value={splitSerials(line.serials)}
+                    onChange={(serials) =>
+                      updateLine(line.key, { serials: serials.join("\n") })
+                    }
+                    onCountChange={(count) =>
+                      updateLine(line.key, {
+                        quantity: String(Math.max(count, 1)),
+                      })
+                    }
+                  />
                 )}
               </div>
             ))}

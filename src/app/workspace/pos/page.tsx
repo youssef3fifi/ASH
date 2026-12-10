@@ -104,6 +104,7 @@ export default async function PosPage({
           ? String(Number(line.line_discount))
           : "",
         serials: (line.serials ?? []).join("\n"),
+        heldSerials: line.serials ?? [],
       };
     });
     edit = {

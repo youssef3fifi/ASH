@@ -1,11 +1,13 @@
 import { Save, Truck } from "lucide-react";
 import Link from "next/link";
+import { LiveSearch } from "@/components/live-search";
 import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { fuzzyFilter } from "@/lib/search";
 import { formatMoney } from "@/modules/inventory/labels";
 import { saveSupplier } from "@/modules/purchasing/actions";
 import { purchasingMessage } from "@/modules/purchasing/labels";
@@ -20,12 +22,12 @@ export default async function SuppliersPage({
   const { supabase } = await requirePurchasing();
   const params = await searchParams;
   const { suppliers, balances } = await loadSuppliers(supabase);
-  const q = params.q?.trim().toLowerCase();
-  const rows = q
-    ? suppliers.filter((s) =>
-        [s.name, s.company, s.phone].some((v) => v?.toLowerCase().includes(q)),
-      )
-    : suppliers;
+  const rows = fuzzyFilter(suppliers, params.q ?? "", (s) =>
+    [s.name, s.company, s.phone].filter(Boolean).join(" "),
+  );
+  const suggestions = suppliers.flatMap((s) =>
+    s.company ? [s.name, s.company] : [s.name],
+  );
   const message = purchasingMessage(params.status);
 
   return (
@@ -37,14 +39,13 @@ export default async function SuppliersPage({
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="grid gap-3">
-          <form>
-            <Input
-              name="q"
-              defaultValue={params.q}
-              placeholder="ابحث بالاسم أو الشركة أو الموبايل"
-              className="min-h-11"
-            />
-          </form>
+          <LiveSearch
+            initial={params.q ?? ""}
+            options={suggestions}
+            placeholder="ابحث بالاسم أو الشركة أو الموبايل"
+            label="بحث عن مورد"
+            className="mb-0 max-w-none"
+          />
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
             <table className="w-full min-w-[36rem] text-sm">
               <thead className="bg-surface text-muted-foreground">

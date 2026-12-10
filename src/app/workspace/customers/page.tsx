@@ -1,11 +1,11 @@
-import { ChevronLeft, Search, UserPlus } from "lucide-react";
+import { ChevronLeft, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { LiveSearch } from "@/components/live-search";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { customerReadCodes } from "@/modules/maintenance/access";
 import type { Customer } from "@/modules/maintenance/queries";
-import { normalizeDigits } from "@/modules/inventory/parse";
+import { customerSuggestions } from "@/modules/sales/actions";
 import { requireAnyPermission } from "@/modules/sales/session";
 
 export default async function CustomersPage({
@@ -17,19 +17,36 @@ export default async function CustomersPage({
     ...customerReadCodes,
   );
   const term = ((await searchParams).q ?? "").trim().slice(0, 60);
-  let query = supabase
-    .from("customers")
-    .select("id, name, phone, notes, created_at");
-  const digits = normalizeDigits(term).replace(/-/g, "");
-  if (/^\+?\d{3,15}$/.test(digits)) query = query.like("phone", `%${digits}%`);
-  else if (term)
-    query = query.ilike("name", `%${term.replace(/[%_\\]/g, "\\$&")}%`);
-  const { data, error } = await query
-    .order("created_at", { ascending: false })
-    .limit(50)
-    .returns<Customer[]>();
-  if (error) throw new Error("Unable to load customers");
-  const customers = data ?? [];
+  const columns = "id, name, phone, notes, created_at";
+  let customers: Customer[];
+  if (term) {
+    // Forgiving match (typos, أ/ا, ة/ه...) ranked by the database.
+    const found = await supabase.rpc("search_customers", {
+      term,
+      max_rows: 50,
+    });
+    if (found.error) throw new Error("Unable to search customers");
+    const ids = ((found.data ?? []) as { id: string }[]).map((row) => row.id);
+    const { data, error } = ids.length
+      ? await supabase
+          .from("customers")
+          .select(columns)
+          .in("id", ids)
+          .returns<Customer[]>()
+      : { data: [], error: null };
+    if (error) throw new Error("Unable to load customers");
+    const byId = new Map((data ?? []).map((row) => [row.id, row]));
+    customers = ids.flatMap((id) => byId.get(id) ?? []);
+  } else {
+    const { data, error } = await supabase
+      .from("customers")
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .returns<Customer[]>();
+    if (error) throw new Error("Unable to load customers");
+    customers = data ?? [];
+  }
   const canAdd =
     permissions.has("customers.manage") ||
     permissions.has("sales.checkout") ||
@@ -51,19 +68,13 @@ export default async function CustomersPage({
         )
       }
     >
-      <form className="relative mb-4 max-w-xl" role="search">
-        <Search
-          aria-hidden
-          className="absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          name="q"
-          defaultValue={term}
-          placeholder="اسم أو موبايل"
-          aria-label="بحث عن عميل"
-          className="ps-10"
-        />
-      </form>
+      <LiveSearch
+        initial={term}
+        loadOptions={customerSuggestions}
+        placeholder="اسم أو موبايل"
+        label="بحث عن عميل"
+        autoFocus
+      />
       {customers.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground">
           مفيش عملاء بالبحث ده.

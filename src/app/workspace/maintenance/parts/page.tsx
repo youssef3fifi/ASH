@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { SerialField } from "@/modules/sales/serial-picker";
 import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
 import {
   confirmPartReturn,
@@ -160,13 +161,10 @@ export default async function PartsPage({
                       value={crypto.randomUUID()}
                     />
                     {part.product?.serialized && (
-                      <textarea
+                      <SerialField
                         name="serials"
-                        rows={2}
-                        dir="ltr"
-                        aria-label="السيريالات"
-                        placeholder="سيريال في كل سطر"
-                        className="w-full rounded-lg border border-input bg-background p-2"
+                        productId={part.product_id}
+                        count={Number(part.quantity_requested)}
                       />
                     )}
                     <SubmitButton className="w-full">صرف</SubmitButton>
