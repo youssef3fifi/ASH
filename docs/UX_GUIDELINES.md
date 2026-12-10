@@ -12,8 +12,8 @@ This guideline changes how screens look and behave. It never changes a business 
 
 ## 2. Getting around
 
-- The menu bar (`AppNav`, from `src/app/workspace/layout.tsx`) sits at the top of every signed-in page. It shows the logo (back to home), the sections the employee may use, and the employee's name. The name opens the account menu: change password, recovery codes for the manager, and sign out.
-- On a phone the sections move into a side drawer opened by the menu button.
+- The menu bar (`AppNav`, from `src/app/workspace/layout.tsx`) sits at the top of every signed-in page. It shows the menu button on the right, the logo (back to home), the notifications bell and the employee's name. On a computer the name opens the account menu: change password, recovery codes for the manager, and sign out.
+- The sections the employee may use are in a side drawer that the menu button opens, on every screen size, so the bar fits however many sections an employee has. The drawer also holds the account links and sign out.
 - A section appears only if the employee may use it. Do not show locked buttons. The server still checks every page and command.
 - Inside a section, a row of tabs (`SectionTabs`, from the section's `layout.tsx`) lists its pages, for example items, stock count and labels. Keep at most five tabs. Put rarely used pages under the section's settings.
 - A long detail page splits into tabs kept in `?tab=` (`PageTabs`). The first tab holds what people open the page for. History and rare actions go in later tabs.

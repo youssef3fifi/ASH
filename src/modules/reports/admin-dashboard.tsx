@@ -2,14 +2,17 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Banknote,
+  BarChart3,
   Boxes,
   CalendarClock,
   CircleCheck,
+  ClipboardPlus,
   HandCoins,
   MessageSquareWarning,
   PackageCheck,
   PiggyBank,
   Receipt,
+  RotateCcw,
   ShoppingBag,
   TrendingUp,
   TriangleAlert,
@@ -22,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 import { StatTile } from "@/components/stat-tile";
 import { StatusMessage } from "@/components/ui/status-message";
+import { cn } from "@/lib/utils";
 import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
 import { customerReadCodes, debtReadCodes } from "@/modules/maintenance/access";
 import { accountLabels } from "@/modules/sales/labels";
@@ -39,6 +43,50 @@ type Card = {
   icon: typeof Wallet;
   tone?: "neutral" | "danger" | "success";
 };
+
+type SummaryLine = Omit<Card, "key">;
+
+const summaryTones = {
+  neutral: "text-foreground",
+  danger: "text-destructive",
+  success: "text-success",
+} as const;
+
+/** One line of the work summary as a card; opens its report when it has one. */
+function SummaryCard({ line }: { line: SummaryLine }) {
+  const Icon = line.icon;
+  const body = (
+    <>
+      <span className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Icon aria-hidden className="size-4 shrink-0" />
+        {line.label}
+      </span>
+      <span
+        className={cn(
+          "mt-1 block text-lg font-extrabold tabular-nums",
+          summaryTones[line.tone ?? "neutral"],
+        )}
+      >
+        {line.value}
+      </span>
+    </>
+  );
+  const className =
+    "flex h-full flex-col items-center justify-center rounded-2xl border border-border bg-card p-4 text-center shadow-sm";
+  return line.href ? (
+    <Link
+      href={line.href}
+      className={cn(
+        className,
+        "transition hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+}
 
 /**
  * The admin's home: the shop's money, stock and maintenance for the chosen
@@ -243,37 +291,59 @@ export function DashboardView({
       />
     ));
   const summary = data.summary;
-  const lines: { label: string; value: string; href?: string }[] = [
+  const lines: SummaryLine[] = [
     {
       label: "فواتير بيع",
       value: `${count(summary.sales_count)} — ${money(summary.sales_total)}`,
       href: report("sales"),
+      icon: ShoppingBag,
     },
     {
       label: "فواتير صيانة",
       value: `${count(summary.repair_count)} — ${money(summary.repair_total)}`,
       href: report("revenue"),
+      icon: Wrench,
     },
     {
       label: "مرتجعات",
       value: `${count(summary.returns_count)} — ${money(summary.refunds)}`,
       href: report("returns"),
+      icon: RotateCcw,
     },
     {
       label: "أجهزة استلمناها",
       value: count(summary.new_jobs),
       href: report("maintenance"),
+      icon: ClipboardPlus,
     },
-    { label: "أجهزة اتسلمت للعميل", value: count(summary.delivered) },
+    {
+      label: "أجهزة اتسلمت للعميل",
+      value: count(summary.delivered),
+      icon: PackageCheck,
+    },
     {
       label: "تحصيل ديون صيانة",
       value: money(summary.debt_collected),
       href: report("receivables", "all_dates=true"),
+      icon: HandCoins,
     },
     {
       label: "مصروفات",
       value: `${count(summary.expenses_count)} — ${money(data.expenses)}`,
       href: report("expenses"),
+      icon: Receipt,
+    },
+    {
+      label: "فلوس دخلت",
+      value: money(summary.money_in),
+      icon: ArrowDownToLine,
+      tone: "success",
+    },
+    {
+      label: "فلوس خرجت",
+      value: money(summary.money_out),
+      icon: ArrowUpFromLine,
+      tone: "danger",
     },
   ];
 
@@ -309,61 +379,33 @@ export function DashboardView({
           {tiles([...stockCards, ...serviceCards])}
         </div>
       </section>
-      <section aria-labelledby="dash-summary" className="mb-8 max-w-2xl">
-        <h2 id="dash-summary" className="mb-3 text-lg font-bold">
+      <section
+        aria-labelledby="dash-summary"
+        className="mx-auto mb-8 w-full max-w-4xl"
+      >
+        <h2 id="dash-summary" className="mb-3 text-center text-lg font-bold">
           ملخص الشغل
         </h2>
-        <dl className="divide-y divide-border rounded-2xl border border-border bg-card shadow-sm">
+        <ul className="flex flex-wrap justify-center gap-3">
           {lines.map((line) => (
-            <div
+            <li
               key={line.label}
-              className="flex min-h-12 items-center justify-between gap-3 px-4 py-2"
+              className="w-full min-[420px]:w-[calc(50%-0.375rem)] md:w-[calc((100%-1.5rem)/3)]"
             >
-              <dt className="text-muted-foreground">
-                {line.href ? (
-                  <Link
-                    href={line.href}
-                    className="text-primary hover:underline"
-                  >
-                    {line.label}
-                  </Link>
-                ) : (
-                  line.label
-                )}
-              </dt>
-              <dd className="font-bold tabular-nums">{line.value}</dd>
-            </div>
+              <SummaryCard line={line} />
+            </li>
           ))}
-          <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-            <dt className="flex items-center gap-1.5 text-muted-foreground">
-              <ArrowDownToLine aria-hidden className="size-4 text-success" />
-              فلوس دخلت
-            </dt>
-            <dd className="font-bold text-success tabular-nums">
-              {money(summary.money_in)}
-            </dd>
-          </div>
-          <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-            <dt className="flex items-center gap-1.5 text-muted-foreground">
-              <ArrowUpFromLine
-                aria-hidden
-                className="size-4 text-destructive"
-              />
-              فلوس خرجت
-            </dt>
-            <dd className="font-bold text-destructive tabular-nums">
-              {money(summary.money_out)}
-            </dd>
-          </div>
-        </dl>
+        </ul>
         {(report("sales") || report("revenue")) && (
-          <Link
-            href="/workspace/reports"
-            className="mt-3 inline-flex items-center gap-2 font-bold text-primary hover:underline"
-          >
-            <ShoppingBag aria-hidden className="size-4" />
-            كل التقارير
-          </Link>
+          <div className="mt-4 text-center">
+            <Link
+              href="/workspace/reports"
+              className="inline-flex items-center gap-2 font-bold text-primary hover:underline"
+            >
+              <BarChart3 aria-hidden className="size-4" />
+              كل التقارير
+            </Link>
+          </div>
         )}
       </section>
     </>

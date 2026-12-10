@@ -137,9 +137,10 @@ function activeHref(items: NavItem[], pathname: string) {
 }
 
 /**
- * The menu bar on every signed-in page: the logo (home), the sections the
- * employee may use, and their account. On a phone the sections move into a
- * side drawer.
+ * The menu bar on every signed-in page: the menu button, the logo (home), the
+ * bell and the employee's account. The sections the employee may use open in
+ * a side drawer from the menu button on every screen size, so the bar never
+ * runs out of room however many sections there are.
  */
 export function AppNav({
   name,
@@ -177,13 +178,13 @@ export function AppNav({
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
-          <div className="flex items-center gap-2 md:gap-6">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setOpen(true)}
               aria-label="فتح القائمة"
               aria-expanded={open}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary-soft hover:text-primary md:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary-soft hover:text-primary"
             >
               <Menu aria-hidden className="size-6" />
             </button>
@@ -194,27 +195,6 @@ export function AppNav({
             >
               <BrandMark />
             </Link>
-            <nav
-              aria-label="الأقسام"
-              className="hidden items-center gap-1 md:flex"
-            >
-              {items.map(({ href, label, icon: Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={href === active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex min-h-10 items-center gap-2 rounded-lg px-3 font-bold transition-colors",
-                    href === active
-                      ? "bg-primary-soft text-primary"
-                      : "text-muted-foreground hover:bg-surface hover:text-foreground",
-                  )}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                </Link>
-              ))}
-            </nav>
           </div>
 
           <div className="flex items-center gap-2">
@@ -257,7 +237,7 @@ export function AppNav({
         aria-hidden
         onClick={() => setOpen(false)}
         className={cn(
-          "fixed inset-0 z-40 bg-black/40 transition-opacity md:hidden print:hidden",
+          "fixed inset-0 z-40 bg-black/40 transition-opacity print:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -267,7 +247,7 @@ export function AppNav({
         aria-label="القائمة"
         inert={!open}
         className={cn(
-          "fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-card shadow-2xl transition-transform md:hidden print:hidden",
+          "fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-card shadow-2xl transition-transform print:hidden",
           open ? "translate-x-0" : "translate-x-full",
         )}
       >

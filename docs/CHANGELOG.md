@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-10 · Menu button and summary cards
+
+The top menu bar no longer lists the sections, which overflowed on narrower screens. A menu button on the right opens them in a side drawer on every screen size. On the administrator's home screen, «ملخص الشغل» is now a set of cards centered on the page: one column on a phone, two on a small screen and three on a computer. No business rule, permission or database change.
+
 ## 2026-12-08 · Phase 5 financial foundation and point of sale
 
 Added cashier shifts on the shared drawer with drawer-count differences for administrator review. Added the cashier screen with barcode search, price lists, discounts, service lines, customers, split payment with change and below-minimum approval. Sales invoices have one company-wide number, FIFO cost per line, idempotent checkout, revisions and cancellation. Receipts print at 58 or 80 mm. The funds page shows balances, count differences, price exceptions and settings. Applied on development. See the [Phase 5 guide](phases/05-financial-foundation-and-pos.md#implemented-on-8-december-2026).
