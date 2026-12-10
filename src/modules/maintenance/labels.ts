@@ -180,6 +180,8 @@ export const eventLabels: Record<string, string> = {
   delivered: "تسليم",
   delivered_with_debt: "تسليم والباقي دين على العميل",
   reopened: "فتح الطلب تاني",
+  warranty_days: "تغيير أيام الضمان",
+  commission_split: "تقسيم العمولة",
 };
 
 export const partStatus: Record<string, { label: string; tone: BadgeTone }> = {

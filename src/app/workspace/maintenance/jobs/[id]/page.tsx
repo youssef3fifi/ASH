@@ -44,8 +44,11 @@ import {
   statusActionLabels,
   visitWindow,
 } from "@/modules/maintenance/labels";
+import { setCommissionSplit, setRepairWarranty } from "@/modules/money/actions";
+import { moneyMessage } from "@/modules/money/labels";
 import {
   jobEstimate,
+  loadFees,
   loadJob,
   loadStaff,
   nameOf,
@@ -126,7 +129,8 @@ export default async function JobPage({
   const tab = pickTab(query.tab, ["details", "parts", "money", "history"]);
   const base = `/workspace/maintenance/jobs/${job.id}`;
   const back = tab === "details" ? base : `${base}?tab=${tab}`;
-  const message = maintenanceMessage(query.status);
+  const message =
+    maintenanceMessage(query.status) ?? moneyMessage(query.status);
 
   const active = assignments.filter((entry) => entry.status === "active");
   const mine = active.some((entry) => entry.technician_id === employee.id);
@@ -148,6 +152,35 @@ export default async function JobPage({
   const allowedMoves = moves.filter(
     (move) => move !== "cancelled" || canCancel(permissions),
   );
+  const canSetWarranty =
+    permissions.has("repairs.intake") ||
+    permissions.has("repairs.bill") ||
+    manager;
+  const managesCommission = permissions.has("commissions.manage");
+  const [settings, splits] =
+    tab === "money"
+      ? await Promise.all([
+          loadFees(supabase),
+          managesCommission
+            ? supabase
+                .from("repair_commission_splits")
+                .select("technician_id, share_percent")
+                .eq("job_id", job.id)
+                .returns<{ technician_id: string; share_percent: number }[]>()
+                .then((result) => result.data ?? [])
+            : [],
+        ])
+      : [null, []];
+  const splitRows = [
+    ...splits.map((entry) => ({
+      technician: entry.technician_id,
+      percent: String(Number(entry.share_percent)),
+    })),
+    ...(splits.length === 0 && job.main_technician_id
+      ? [{ technician: job.main_technician_id, percent: "100" }]
+      : []),
+  ];
+  while (splitRows.length < 3) splitRows.push({ technician: "", percent: "" });
   const myParts = (part: Part) =>
     part.technician_id === employee.id || permissions.has("repairs.intake");
 
@@ -984,6 +1017,71 @@ export default async function JobPage({
             </Panel>
           </div>
           <div className="space-y-4">
+            {settings && (
+              <Panel title="ضمان الصيانة">
+                <p className="text-sm">
+                  {`${formatQuantity(job.warranty_days ?? settings.repair_warranty_days)} يوم`}
+                  {job.warranty_days === null && (
+                    <span className="text-muted-foreground"> (الافتراضي)</span>
+                  )}
+                </p>
+                {canSetWarranty && !invoiced && (
+                  <form action={setRepairWarranty} className="flex gap-2">
+                    <input type="hidden" name="job_id" value={job.id} />
+                    <Input
+                      name="warranty_days"
+                      inputMode="numeric"
+                      aria-label="أيام الضمان"
+                      placeholder={String(settings.repair_warranty_days)}
+                      defaultValue={
+                        job.warranty_days === null
+                          ? ""
+                          : String(job.warranty_days)
+                      }
+                    />
+                    <SubmitButton variant="secondary">حفظ</SubmitButton>
+                  </form>
+                )}
+              </Panel>
+            )}
+            {managesCommission && (
+              <MoreDetails title="تقسيم عمولة الفنيين">
+                <form action={setCommissionSplit} className="space-y-3">
+                  <input type="hidden" name="job_id" value={job.id} />
+                  <p className="text-sm text-muted-foreground">
+                    لو سبته فاضي، الفني الأساسي بياخد العمولة كلها. المجموع لازم
+                    يكون ١٠٠٪.
+                  </p>
+                  {splitRows.map((row, index) => (
+                    <div
+                      key={index}
+                      className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2"
+                    >
+                      <Select
+                        name="technician_id"
+                        defaultValue={row.technician}
+                        aria-label={`الفني ${index + 1}`}
+                      >
+                        <option value="">—</option>
+                        {technicians(staff).map((member) => (
+                          <option key={member.id} value={member.id}>
+                            {member.display_name}
+                          </option>
+                        ))}
+                      </Select>
+                      <Input
+                        name="percent"
+                        inputMode="decimal"
+                        placeholder="٪"
+                        aria-label={`نسبة الفني ${index + 1}`}
+                        defaultValue={row.percent}
+                      />
+                    </div>
+                  ))}
+                  <SubmitButton className="w-full">حفظ التقسيم</SubmitButton>
+                </form>
+              </MoreDetails>
+            )}
             {canCollect && open && !invoiced && (
               <Panel title="تحصيل عربون">
                 <form action={recordDeposit} className="space-y-3">

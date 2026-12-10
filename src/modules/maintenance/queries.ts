@@ -65,6 +65,7 @@ export type Job = {
   origin_job_id: string | null;
   transferred_job_id: string | null;
   main_technician_id: string | null;
+  warranty_days: number | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -72,7 +73,7 @@ export type Job = {
 };
 
 const jobColumns =
-  "id, number, kind, status, customer_id, address_id, address_text, device_type, brand, model, serial_number, specs, problem, appointment_date, window_start, window_end, expected_date, diagnosis, repair_details, labor_charge, inspection_charge, quoted_price, round, outcome_reason, origin_job_id, transferred_job_id, main_technician_id, created_by, created_at, updated_at, customer:customers(name, phone)";
+  "id, number, kind, status, customer_id, address_id, address_text, device_type, brand, model, serial_number, specs, problem, appointment_date, window_start, window_end, expected_date, diagnosis, repair_details, labor_charge, inspection_charge, quoted_price, round, outcome_reason, origin_job_id, transferred_job_id, main_technician_id, warranty_days, created_by, created_at, updated_at, customer:customers(name, phone)";
 
 export type JobFilter = {
   kind?: "workshop" | "home";
@@ -328,6 +329,7 @@ export type RepairInvoice = {
   cash_tendered: number;
   change_due: number;
   note: string | null;
+  warranty_days: number;
   created_at: string;
 };
 
@@ -348,7 +350,7 @@ export async function loadRepairInvoice(supabase: SupabaseClient, id: string) {
     await supabase
       .from("repair_invoices")
       .select(
-        "id, number, job_id, job_round, customer_id, customer_name, customer_phone, cashier_name, products_total, repair_gross, discount, repair_total, total, cash_tendered, change_due, note, created_at",
+        "id, number, job_id, job_round, customer_id, customer_name, customer_phone, cashier_name, products_total, repair_gross, discount, repair_total, total, cash_tendered, change_due, note, warranty_days, created_at",
       )
       .eq("id", id)
       .maybeSingle<RepairInvoice>(),
@@ -410,11 +412,14 @@ export async function loadFees(supabase: SupabaseClient) {
   return data(
     await supabase
       .from("shop_settings")
-      .select("workshop_inspection_fee, home_inspection_fee")
+      .select(
+        "workshop_inspection_fee, home_inspection_fee, repair_warranty_days",
+      )
       .eq("id", 1)
       .single<{
         workshop_inspection_fee: number;
         home_inspection_fee: number;
+        repair_warranty_days: number;
       }>(),
     "fees",
   );

@@ -13,7 +13,8 @@
 | Historical corrections | Treatment of supplier cost changes after a sale, and invoice corrections after collection, return, commission earning or custody settlement | Worked examples and authorized reversal or adjustment workflow |
 | Minimum prices | Answered 8 December 2026: administrator code on the cashier screen or `sales.below_minimum` (see [decisions](DECISIONS.md)) | — |
 | Warranty and return acceptance | Eligibility by condition, installed-part review, and legally permissible refund or replacement choices | Approved branch policy |
-| Commissions | Individual percentages, calculation bases, multi-technician allocations and settlement workflow | Approved examples for a sale and a repair |
+| Commissions | Answered 9 December 2026 (see [decisions](DECISIONS.md)). Individual percentages are set by the administrator in «العمولة» | — |
+| Returns, custody and commissions (Phase 7, 10 December 2026) | Whether the Phase 7 assumptions hold: the technician's base is after their share of the invoice discount; commission is not recalculated after a return or plan change; drawer refunds and expenses need an open shift except for the administrator; expenses are not cancellable; a refund may use another method (flagged); an invoice with a return cannot be edited or cancelled | ASH's answer, recorded in the decision record |
 | Deployment and recovery | Hosting budget, maximum downtime and data loss, backup retention, monitoring, production region and plan | Approved targets and a measured restore rehearsal |
 
 Record each answer, its owner, date and affected requirements in the [decision record](DECISIONS.md). Unanswered items remain open for the named work.

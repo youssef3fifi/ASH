@@ -10,6 +10,16 @@
 
 **Phase 6 · 9 December 2026.** On branch `phase-6-customer-and-maintenance` (from `phase-5-hands-on-fixes`), uncommitted for ASH: customers, complaints, product requests, workshop jobs and home visits, assignments, parts custody, repair invoices with deposits and debt, «مهامي» for technicians, and the home numbers. The [Phase 6 migration](supabase/migrations/20261209173653_phase_6_customer_and_maintenance.sql) and the [staff names migration](supabase/migrations/20261209174248_phase_6_repair_staff.sql) are applied on development only. Type checking, lint, 67 unit tests, the production build, 26 browser tests (Edge), the [SQL acceptance test](supabase/tests/phase_6_maintenance.sql) and a signed-in cashier run at 375 px passed. Not yet done: a signed-in run as a technician on a phone and as the administrator. See the [Phase 6 handoff](docs/phases/06-customer-and-maintenance.md#implemented-on-9-december-2026).
 
+**Phase 7 · 10 December 2026.** On branch `phase-7-returns-custody-and-commissions` (from `origin/main` 35a4a73), uncommitted for ASH. It adds:
+
+- technician cash handovers confirmed by the cashier;
+- expenses and owner money;
+- sales returns and warranty replacements;
+- pay plans, commission earning (cashier sales, repair labor and inspection), splits and payouts;
+- repair warranty days.
+
+The [Phase 7 migration](supabase/migrations/20261209222413_phase_7_returns_custody_and_commissions.sql) is applied on development only. These passed: type checking, lint, 78 unit tests, the production build, 32 browser tests (Edge), the [SQL acceptance test](supabase/tests/phase_7_returns_custody_commissions.sql) and a signed-in cashier check at 375 px. Not yet done: a live return or warranty claim (development has no paid sale), and signed-in runs as a technician and as the administrator. See the [Phase 7 handoff](docs/phases/07-returns-custody-and-commissions.md#implemented-on-10-december-2026).
+
 ## What the next agent inherits
 
 | Work | Last verified state |
@@ -22,6 +32,12 @@
 
 ## Resume here
 
+1. Phase 7: ASH reviews and commits `phase-7-returns-custody-and-commissions`. Then, on development:
+   - As the administrator: set each employee's plan under «الموظفين» → «العمولة» and the repair warranty default.
+   - As a cashier: sell an item, return part of it, and claim warranty on it.
+   - As a technician: collect a cash deposit and hand it over from «مهامي». The cashier confirms it.
+
+   ASH then answers the Phase 7 assumptions in [open questions](docs/OPEN_QUESTIONS.md). Next eligible phase: 8.
 1. Phase 6: ASH reviews and commits `phase-6-customer-and-maintenance`, then signs in on development as a technician on a phone (open «مهامي», record usage and a deposit) and as the administrator (set inspection fees, settle a missing part, refund a deposit). ASH answers the Phase 6 assumptions in [open questions](docs/OPEN_QUESTIONS.md). Next eligible phase: 7.
 1. ASH reviews and pushes `phase-5-hands-on-fixes`, answers the four point-of-sale questions, and prints one receipt on the shop's thermal printer. Then start the Phase 6 business review.
 1. Phase 5: ASH reviews and commits the branch. Then, on development, sign in as the administrator to set the approval code and receipt settings. Sign in as a cashier to open a shift, sell with a split payment, sell below the minimum with the code, print and reprint, edit and cancel, and close. Check the screens at phone width. Four older browser tests need their login and preview wording updated after the screen simplification. Next eligible phase: 6.

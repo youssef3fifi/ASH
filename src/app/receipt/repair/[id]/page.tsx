@@ -113,6 +113,14 @@ export default async function RepairReceiptPage({
           </div>
         )}
       </dl>
+      {Number(invoice.warranty_days) > 0 && (
+        <>
+          <hr className="my-2 border-dashed border-black" />
+          <p className="text-center font-bold">
+            {`ضمان الصيانة ${new Intl.NumberFormat("ar-EG").format(Number(invoice.warranty_days))} يوم من تاريخ الفاتورة`}
+          </p>
+        </>
+      )}
       {shop.receipt_footer && (
         <>
           <hr className="my-2 border-dashed border-black" />

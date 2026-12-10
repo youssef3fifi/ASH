@@ -1,6 +1,7 @@
 import {
   Ban,
   ChevronDown,
+  HandCoins,
   CircleCheck,
   KeyRound,
   LockKeyhole,
@@ -10,7 +11,9 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
+import Link from "next/link";
 import { Field } from "@/components/auth-form";
+import { buttonClass } from "@/components/ui/button";
 import { PasswordInput } from "@/components/password-input";
 import { MoreDetails } from "@/components/more-details";
 import { SubmitButton } from "@/components/submit-button";
@@ -106,7 +109,19 @@ export default async function EmployeesPage({
     permissionGroup(permission.code),
   );
   return (
-    <WorkspaceShell title="الموظفين" icon={UsersRound}>
+    <WorkspaceShell
+      title="الموظفين"
+      icon={UsersRound}
+      actions={
+        <Link
+          href="/workspace/employees/commissions"
+          className={buttonClass("secondary")}
+        >
+          <HandCoins aria-hidden />
+          العمولة
+        </Link>
+      }
+    >
       {message && (
         <StatusMessage tone={message.tone} className="mb-6 max-w-xl">
           {message.text}

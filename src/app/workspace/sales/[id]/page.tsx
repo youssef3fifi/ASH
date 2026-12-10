@@ -11,6 +11,15 @@ import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { formatMoney, formatQuantity } from "@/modules/inventory/labels";
 import { isUuid } from "@/modules/inventory/parse";
+import { cairoBusinessDate } from "@/lib/business-date";
+import {
+  AfterSaleHistory,
+  ReturnForm,
+  WarrantyForm,
+} from "@/modules/money/after-sale";
+import { moneyMessage } from "@/modules/money/labels";
+import { daysBetween, RETURN_WINDOW_DAYS } from "@/modules/money/payload";
+import { loadAfterSale } from "@/modules/money/queries";
 import { cancelSale } from "@/modules/sales/actions";
 import {
   accountLabels,
@@ -54,8 +63,29 @@ export default async function InvoicePage({
   const loaded = await loadInvoice(supabase, id);
   if (!loaded) notFound();
   const { invoice, lines, payments } = loaded;
-  const tab = pickTab(query.tab, ["details", "history"]);
-  const message = salesMessage(query.status);
+  const handlesReturns =
+    invoice.status === "final" &&
+    (permissions.has("sales.returns") || permissions.has("sales.return_late"));
+  const tab = pickTab(query.tab, [
+    "details",
+    ...(handlesReturns ? ["return", "warranty"] : []),
+    "history",
+  ]);
+  const message = salesMessage(query.status) ?? moneyMessage(query.status);
+  const afterSale = await loadAfterSale(supabase, id, [
+    ...new Set(
+      lines.flatMap((line) => (line.product_id ? [line.product_id] : [])),
+    ),
+  ]);
+  const hasAfterSale =
+    afterSale.returns.length > 0 || afterSale.claims.length > 0;
+  const age = daysBetween(
+    cairoBusinessDate(new Date(invoice.created_at)),
+    cairoBusinessDate(new Date()),
+  );
+  const refundMethod =
+    [...payments].sort((a, b) => Number(b.amount) - Number(a.amount))[0]
+      ?.method ?? "cash";
 
   const shift = permissions.has("shifts.manage_own")
     ? await loadOpenShift(supabase, employee.id)
@@ -66,7 +96,9 @@ export default async function InvoicePage({
     permissions.has("sales.correct_own_shift") &&
     shift?.id === invoice.shift_id;
   const canChange =
-    invoice.status === "final" && (correctHistory || ownCurrent);
+    invoice.status === "final" &&
+    !hasAfterSale &&
+    (correctHistory || ownCurrent);
   const revisions = tab === "history" ? await loadRevisions(supabase, id) : [];
   const names = await employeeNames(
     supabase,
@@ -109,6 +141,12 @@ export default async function InvoicePage({
       <PageTabs
         tabs={[
           { value: "details", label: "الفاتورة" },
+          ...(handlesReturns
+            ? [
+                { value: "return", label: "مرتجع" },
+                { value: "warranty", label: "ضمان" },
+              ]
+            : []),
           { value: "history", label: "التعديلات" },
         ]}
         active={tab}
@@ -116,7 +154,26 @@ export default async function InvoicePage({
         label="أقسام الفاتورة"
       />
 
-      {tab === "details" ? (
+      {tab === "return" ? (
+        <ReturnForm
+          invoiceId={invoice.id}
+          lines={lines}
+          remaining={afterSale.returnable}
+          method={refundMethod}
+          windowClosed={
+            age > RETURN_WINDOW_DAYS && !permissions.has("sales.return_late")
+          }
+        />
+      ) : tab === "warranty" ? (
+        <WarrantyForm
+          invoiceId={invoice.id}
+          lines={lines}
+          remaining={afterSale.returnable}
+          warrantyDays={afterSale.warrantyDays}
+          age={age}
+          method={refundMethod}
+        />
+      ) : tab === "details" ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -165,6 +222,11 @@ export default async function InvoicePage({
                 </li>
               ))}
             </ul>
+            <AfterSaleHistory
+              lines={lines}
+              returns={afterSale.returns}
+              claims={afterSale.claims}
+            />
           </section>
           <aside className="space-y-3">
             <dl className="space-y-1 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
@@ -233,7 +295,13 @@ export default async function InvoicePage({
                 </form>
               </MoreDetails>
             )}
+            {invoice.status === "final" && hasAfterSale && (
+              <p className="text-sm text-muted-foreground">
+                الفاتورة عليها مرتجع أو ضمان، فمينفعش تتعدل أو تتلغي.
+              </p>
+            )}
             {invoice.status === "final" &&
+              !hasAfterSale &&
               !canChange &&
               permissions.has("sales.checkout") && (
                 <p className="text-sm text-muted-foreground">

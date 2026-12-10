@@ -1,10 +1,13 @@
-import { HandCoins, ReceiptText, Wrench } from "lucide-react";
+import { HandCoins, Receipt, ReceiptText, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { formatQuantity } from "@/modules/inventory/labels";
 import { isUuid } from "@/modules/inventory/parse";
+import { moneyMessage } from "@/modules/money/labels";
+import { pendingHandoverCount } from "@/modules/money/queries";
 import type { CartLine } from "@/modules/sales/cart";
 import { invoiceLabel, salesMessage, shiftLabel } from "@/modules/sales/labels";
 import { OpenShiftForm } from "@/modules/sales/open-shift-form";
@@ -29,7 +32,7 @@ export default async function PosPage({
     "sales.checkout",
     ...(editing ? ["sales.correct_history"] : []),
   );
-  const message = salesMessage(params.status);
+  const message = salesMessage(params.status) ?? moneyMessage(params.status);
   const canCorrectHistory = permissions.has("sales.correct_history");
   const shift = permissions.has("sales.checkout")
     ? await loadOpenShift(supabase, employee.id)
@@ -51,9 +54,11 @@ export default async function PosPage({
     );
   }
 
-  const [priceLists, catalog] = await Promise.all([
+  const receivesCash = permissions.has("finance.receive_custody");
+  const [priceLists, catalog, handovers] = await Promise.all([
     loadPriceLists(supabase),
     loadSaleCatalog(supabase),
+    receivesCash && !editing ? pendingHandoverCount(supabase) : 0,
   ]);
   let edit: PosEdit | undefined;
   if (editing) {
@@ -145,6 +150,24 @@ export default async function PosPage({
                 فاتورة صيانة أو عربون
               </Link>
             )}
+            {receivesCash && (
+              <Link
+                href="/workspace/money/handovers"
+                className={buttonClass("secondary")}
+              >
+                <Wallet aria-hidden />
+                استلام فلوس من فني
+              </Link>
+            )}
+            {permissions.has("finance.record_expense") && (
+              <Link
+                href="/workspace/money/expense"
+                className={buttonClass("secondary")}
+              >
+                <Receipt aria-hidden />
+                مصروف
+              </Link>
+            )}
             {permissions.has("finance.collect") && (
               <Link
                 href="/workspace/customers/debts"
@@ -169,6 +192,17 @@ export default async function PosPage({
         <StatusMessage tone={message.tone} className="mb-4 max-w-xl">
           {message.text}
         </StatusMessage>
+      )}
+      {handovers > 0 && (
+        <Link
+          href="/workspace/money/handovers"
+          className="mb-4 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-[#8a5a12]"
+        >
+          <Wallet aria-hidden className="size-5 shrink-0" />
+          {handovers === 1
+            ? "فني مستني يسلّمك فلوس. اضغط هنا واستلم."
+            : `${formatQuantity(handovers)} فنيين مستنيين يسلّموك فلوس.`}
+        </Link>
       )}
       <PointOfSale
         priceLists={priceLists.map(({ id, name }) => ({ id, name }))}

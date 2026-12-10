@@ -10,12 +10,14 @@ import {
   Contact,
   PackageCheck,
   PackagePlus,
+  Receipt,
   ReceiptText,
   ScanBarcode,
   Search,
   TriangleAlert,
   Truck,
   UsersRound,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +37,8 @@ import {
   loadCustomerDebts,
   loadProductRequests,
 } from "@/modules/maintenance/queries";
+import { moneyMessage } from "@/modules/money/labels";
+import { pendingHandoverCount } from "@/modules/money/queries";
 import { loadSuppliers } from "@/modules/purchasing/queries";
 import { OpenShiftForm } from "@/modules/sales/open-shift-form";
 import { salesMessage, shiftLabel } from "@/modules/sales/labels";
@@ -134,7 +138,8 @@ export default async function WorkspacePage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { supabase, employee } = await requireEmployee();
-  const message = salesMessage((await searchParams).status);
+  const status = (await searchParams).status;
+  const message = salesMessage(status) ?? moneyMessage(status);
   const permissions = await grantedPermissions(supabase, employee);
   const canPurchase = permissions.has("purchasing.manage");
   const canManage = permissions.has("inventory.manage");
@@ -147,20 +152,23 @@ export default async function WorkspacePage({
   const readsCustomers = customerReadCodes.some((code) =>
     permissions.has(code),
   );
-  const [low, purchasing, shift, repairs, arrived] = await Promise.all([
-    lowStockCount(supabase),
-    canPurchase ? purchasingNumbers(supabase) : null,
-    permissions.has("shifts.manage_own")
-      ? loadOpenShift(supabase, employee.id)
-      : null,
-    readsRepairs
-      ? maintenanceNumbers(
-          supabase,
-          debtReadCodes.some((code) => permissions.has(code)),
-        )
-      : null,
-    readsCustomers ? arrivedRequestCount(supabase) : 0,
-  ]);
+  const receivesCash = permissions.has("finance.receive_custody");
+  const [low, purchasing, shift, repairs, arrived, handovers] =
+    await Promise.all([
+      lowStockCount(supabase),
+      canPurchase ? purchasingNumbers(supabase) : null,
+      permissions.has("shifts.manage_own")
+        ? loadOpenShift(supabase, employee.id)
+        : null,
+      readsRepairs
+        ? maintenanceNumbers(
+            supabase,
+            debtReadCodes.some((code) => permissions.has(code)),
+          )
+        : null,
+      readsCustomers ? arrivedRequestCount(supabase) : 0,
+      receivesCash ? pendingHandoverCount(supabase) : 0,
+    ]);
   const needsShift = permissions.has("shifts.manage_own") && !shift;
   const today = new Intl.DateTimeFormat("ar-EG", {
     timeZone: BUSINESS_TIME_ZONE,
@@ -233,6 +241,17 @@ export default async function WorkspacePage({
             text: "طباعة وتعديل الفواتير.",
             icon: ReceiptText,
             tone: "bg-success-soft text-success",
+          },
+        ]
+      : []),
+    ...(permissions.has("finance.record_expense")
+      ? [
+          {
+            href: "/workspace/money/expense",
+            title: "مصروف جديد",
+            text: "فلوس طلعت من الدرج.",
+            icon: Receipt,
+            tone: "bg-destructive-soft text-destructive",
           },
         ]
       : []),
@@ -411,6 +430,15 @@ export default async function WorkspacePage({
         >
           <PackageCheck aria-hidden className="size-5 shrink-0" />
           {`${formatQuantity(arrived)} طلب صنف وصل المخزن. كلم العملاء.`}
+        </Link>
+      )}
+      {handovers > 0 && (
+        <Link
+          href="/workspace/money/handovers"
+          className="mb-6 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-[#8a5a12]"
+        >
+          <Wallet aria-hidden className="size-5 shrink-0" />
+          {`${formatQuantity(handovers)} تسليم فلوس من فني مستني تأكيدك.`}
         </Link>
       )}
       <section aria-label="أرقام النهارده" className="mb-8">

@@ -121,6 +121,12 @@ export const fundKindLabels: Record<string, string> = {
   repair_deposit: "عربون صيانة",
   repair_payment: "دفعة صيانة",
   repair_refund: "رد عربون صيانة",
+  custody_handover: "تسليم فلوس من فني",
+  expense: "مصروف",
+  owner_withdrawal: "سحب صاحب المحل",
+  sale_refund: "مرتجع بيع",
+  warranty_refund: "رد فلوس ضمان",
+  commission_payment: "صرف عمولة",
 };
 
 export const invoiceStatus: Record<string, { label: string; tone: BadgeTone }> =

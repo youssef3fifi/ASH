@@ -4,6 +4,8 @@ import { StatusMessage } from "@/components/ui/status-message";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { saveFees } from "@/modules/maintenance/actions";
 import { maintenanceMessage } from "@/modules/maintenance/labels";
+import { saveRepairWarrantyDefault } from "@/modules/money/actions";
+import { moneyMessage } from "@/modules/money/labels";
 import { loadFees } from "@/modules/maintenance/queries";
 import { requireAnyPermission } from "@/modules/sales/session";
 
@@ -14,7 +16,8 @@ export default async function MaintenanceSettingsPage({
 }) {
   const { supabase } = await requireAnyPermission("finance.manage");
   const fees = await loadFees(supabase);
-  const message = maintenanceMessage((await searchParams).status);
+  const status = (await searchParams).status;
+  const message = maintenanceMessage(status) ?? moneyMessage(status);
   return (
     <WorkspaceShell
       title="إعدادات الصيانة"
@@ -46,6 +49,24 @@ export default async function MaintenanceSettingsPage({
             required
             defaultValue={String(Number(fees.home_inspection_fee))}
           />
+        </label>
+        <SubmitButton className="w-full">حفظ</SubmitButton>
+      </form>
+      <form
+        action={saveRepairWarrantyDefault}
+        className="mt-6 max-w-md space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
+      >
+        <label className="grid gap-1">
+          <span className="font-bold">ضمان الصيانة (يوم)</span>
+          <Input
+            name="warranty_days"
+            inputMode="numeric"
+            required
+            defaultValue={String(fees.repair_warranty_days)}
+          />
+          <span className="text-sm text-muted-foreground">
+            بيتطبع على فاتورة الصيانة. تقدر تغيره في الطلب نفسه.
+          </span>
         </label>
         <SubmitButton className="w-full">حفظ</SubmitButton>
       </form>

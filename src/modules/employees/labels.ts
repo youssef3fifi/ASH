@@ -5,6 +5,7 @@ export const permissionLabels: Record<string, string> = {
   "sales.correct_own_shift": "تصحيح فواتير الوردية الحالية",
   "sales.correct_history": "تصحيح الفواتير السابقة",
   "sales.returns": "معالجة المرتجعات",
+  "sales.return_late": "مرتجع بعد ١٤ يوم من الفاتورة",
   "shifts.manage_own": "إدارة الوردية الخاصة",
   "customers.manage": "إدارة العملاء",
   "repairs.intake": "استلام طلبات الصيانة",

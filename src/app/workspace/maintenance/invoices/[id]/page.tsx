@@ -118,6 +118,14 @@ export default async function RepairInvoicePage({
               <dt>الإجمالي</dt>
               <dd className="text-primary">{formatMoney(invoice.total)}</dd>
             </div>
+            <div className="flex justify-between">
+              <dt>ضمان الصيانة</dt>
+              <dd>
+                {Number(invoice.warranty_days) > 0
+                  ? `${formatQuantity(invoice.warranty_days)} يوم`
+                  : "بدون"}
+              </dd>
+            </div>
             {payments.map((payment) => (
               <div key={payment.id} className="flex justify-between">
                 <dt>
