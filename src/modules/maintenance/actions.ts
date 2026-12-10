@@ -11,7 +11,7 @@ import {
   parseAmount,
   parseSerials,
 } from "@/modules/inventory/parse";
-import { paymentMethods } from "@/modules/sales/cart";
+import { paymentMethods, repeatedSerialLine } from "@/modules/sales/cart";
 import { validateBillPayload } from "./payload";
 
 function text(form: FormData, field: string) {
@@ -675,6 +675,8 @@ export async function finalizeBill(
   const valid = validateBillPayload(payload);
   if (!valid || !isUuid(jobId) || !isUuid(operationKey))
     return { ok: false, status: "invalid" };
+  if (repeatedSerialLine(valid.products))
+    return { ok: false, status: "duplicate_serial" };
   const { data, error } = await supabase.rpc("finalize_repair_invoice", {
     target: jobId,
     payload: valid,

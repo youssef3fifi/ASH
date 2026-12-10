@@ -72,6 +72,9 @@ export default async function PartsPage({
     "inventory.issue_parts",
     "repairs.read_all",
   );
+  // New on every render, so after each issue the serial pickers reload what
+  // is still in stock instead of offering the serial that just went out.
+  const renderId = crypto.randomUUID();
   const [parts, staff, custody] = await Promise.all([
     loadParts(supabase, { statuses: ["requested", "issued"] }),
     loadStaff(supabase),
@@ -162,6 +165,7 @@ export default async function PartsPage({
                     />
                     {part.product?.serialized && (
                       <SerialField
+                        key={renderId}
                         name="serials"
                         productId={part.product_id}
                         count={Number(part.quantity_requested)}

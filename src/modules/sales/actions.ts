@@ -12,7 +12,7 @@ import {
   parseAmount,
 } from "@/modules/inventory/parse";
 import { validateOpeningBalance } from "@/modules/shifts/opening-balance";
-import { validatePayload, type PosProduct } from "./cart";
+import { repeatedSerialLine, validatePayload, type PosProduct } from "./cart";
 
 export type ActionState = { status?: string } | undefined;
 export type CommandResult =
@@ -194,6 +194,9 @@ export async function checkout(
   const { supabase } = await requireEmployee(true);
   const valid = validatePayload(payload);
   if (!valid || !isUuid(operationKey)) return { ok: false, status: "invalid" };
+  const repeated = repeatedSerialLine(valid.lines);
+  if (repeated)
+    return { ok: false, status: "duplicate_serial", line: repeated };
   const { data, error } = await supabase.rpc("checkout_sale", {
     payload: valid,
     key: operationKey,
@@ -229,6 +232,9 @@ export async function reviseSale(
     note === undefined
   )
     return { ok: false, status: "invalid" };
+  const repeated = repeatedSerialLine(valid.lines);
+  if (repeated)
+    return { ok: false, status: "duplicate_serial", line: repeated };
   const { error } = await supabase.rpc("revise_sale", {
     target_invoice: invoiceId,
     payload: valid,

@@ -4,20 +4,25 @@ import { Check, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { availableSerials } from "./actions";
+import { splitSerials } from "./cart";
 
-/** Serial numbers kept as one newline-separated string by the forms. */
-export function splitSerials(text: string) {
-  return text
-    .split(/[\n,،]+/)
-    .map((serial) => serial.trim())
-    .filter(Boolean);
+export { splitSerials };
+
+function upper(list: string[]) {
+  return list.map((serial) => serial.toUpperCase()).join("\n");
+}
+function keySet(text: string) {
+  return new Set(text ? text.split("\n") : []);
 }
 
 /**
  * Serials in stock for one item, as tappable chips. The oldest ones are
  * filled in automatically to match the quantity, so nothing is typed; a tap
  * swaps one in or out. `held` are serials this document already holds (when
- * an invoice is revised), shown first.
+ * an invoice is revised), shown first. `blocked` are serials of the same item
+ * on the document's other lines: shown disabled and never auto-picked.
+ * `claimed` (the earlier lines' share of them) are dropped from this line if
+ * both picked the same one at once, so two lines never hold one serial.
  */
 export function SerialPicker({
   productId,
@@ -26,6 +31,8 @@ export function SerialPicker({
   onChange,
   onCountChange,
   held = [],
+  blocked = [],
+  claimed = [],
 }: {
   productId: string;
   /** How many serials the line needs. */
@@ -35,6 +42,8 @@ export function SerialPicker({
   /** Called when a tap changes how many are picked. */
   onCountChange?: (count: number) => void;
   held?: string[];
+  blocked?: string[];
+  claimed?: string[];
 }) {
   const [loaded, setLoaded] = useState<{
     id: string;
@@ -67,25 +76,44 @@ export function SerialPicker({
     });
   }, [held, value, loaded]);
 
-  // Fill (or trim) to the quantity with the oldest serials in stock.
+  const blockedKey = upper(blocked);
+  const claimedKey = upper(claimed);
+  const blockedSet = useMemo(() => keySet(blockedKey), [blockedKey]);
+
+  // Fill (or trim) to the quantity with the oldest serials in stock that no
+  // other line holds, and give up any an earlier line took first.
   const wanted = Number.isInteger(count) && count > 0 ? count : 0;
   useEffect(() => {
     if (!loaded) return;
-    if (value.length > wanted) {
-      onChange(value.slice(0, wanted));
-    } else if (value.length < wanted) {
-      const chosen = new Set(value.map((serial) => serial.toUpperCase()));
-      const extra = options
-        .filter((serial) => !chosen.has(serial.toUpperCase()))
-        .slice(0, wanted - value.length);
-      if (extra.length > 0) onChange([...value, ...extra]);
+    const taken = keySet(claimedKey);
+    const kept = value
+      .filter((serial) => !taken.has(serial.toUpperCase()))
+      .slice(0, wanted);
+    if (kept.length < wanted) {
+      const chosen = new Set(kept.map((serial) => serial.toUpperCase()));
+      kept.push(
+        ...options
+          .filter(
+            (serial) =>
+              !chosen.has(serial.toUpperCase()) &&
+              !blockedSet.has(serial.toUpperCase()),
+          )
+          .slice(0, wanted - kept.length),
+      );
     }
-    // Only when the quantity changes or the list arrives, so a tap sticks.
+    if (
+      kept.length !== value.length ||
+      kept.some((serial, index) => serial !== value[index])
+    )
+      onChange(kept);
+    // Only when the quantity, the list or the other lines change, so a tap
+    // sticks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, loaded]);
+  }, [wanted, loaded, blockedKey, claimedKey]);
 
   function toggle(serial: string) {
     const key = serial.toUpperCase();
+    if (blockedSet.has(key)) return;
     const picked = value.some((entry) => entry.toUpperCase() === key);
     let next = picked
       ? value.filter((entry) => entry.toUpperCase() !== key)
@@ -111,7 +139,10 @@ export function SerialPicker({
       </p>
     );
 
-  const short = wanted > options.length;
+  const free = options.filter(
+    (serial) => !blockedSet.has(serial.toUpperCase()),
+  ).length;
+  const short = wanted > free;
   return (
     <div className="grid gap-1.5">
       <span className="text-xs font-bold text-muted-foreground">
@@ -122,17 +153,22 @@ export function SerialPicker({
           const picked = value.some(
             (entry) => entry.toUpperCase() === serial.toUpperCase(),
           );
+          const elsewhere = !picked && blockedSet.has(serial.toUpperCase());
           return (
             <button
               key={serial}
               type="button"
               aria-pressed={picked}
+              disabled={elsewhere}
+              title={elsewhere ? "مختار في بند تاني" : undefined}
               onClick={() => toggle(serial)}
               className={cn(
                 "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 font-mono text-sm",
                 picked
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card hover:bg-surface",
+                  : elsewhere
+                    ? "cursor-not-allowed border-dashed border-border bg-surface text-muted-foreground line-through opacity-60"
+                    : "border-border bg-card hover:bg-surface",
               )}
             >
               {picked && <Check aria-hidden className="size-3.5" />}
@@ -143,7 +179,7 @@ export function SerialPicker({
       </div>
       {short && (
         <p className="text-sm font-bold text-destructive">
-          المتاح {options.length} بس، والكمية {wanted}.
+          المتاح {free} بس، والكمية {wanted}.
         </p>
       )}
     </div>

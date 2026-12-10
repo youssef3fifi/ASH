@@ -10,7 +10,7 @@ import { StatusMessage } from "@/components/ui/status-message";
 import { formatMoney } from "@/modules/inventory/labels";
 import { parseAmount } from "@/modules/inventory/parse";
 import { findProducts } from "@/modules/sales/actions";
-import type { PosProduct } from "@/modules/sales/cart";
+import { serialsOnOtherLines, type PosProduct } from "@/modules/sales/cart";
 import { SerialPicker, splitSerials } from "@/modules/sales/serial-picker";
 import { paymentMethodLabels } from "@/modules/sales/labels";
 import { finalizeBill } from "./actions";
@@ -157,16 +157,40 @@ export function BillForm({
   function addProduct(product: PosProduct) {
     const price =
       retailListId !== null ? product.prices[String(retailListId)] : undefined;
-    setLines((current) => [
-      ...current,
-      {
-        key: crypto.randomUUID(),
-        product,
-        quantity: "1",
-        price: price === undefined || price === null ? "" : String(price),
-        serials: product.scanned_serial ?? "",
-      },
-    ]);
+    setLines((current) => {
+      // Same item again: one more on its line (a scanned serial joins it);
+      // the picker adds the next serial no other line holds.
+      const same = current.findIndex((line) => line.product.id === product.id);
+      if (same >= 0) {
+        const line = current[same];
+        const serial = product.scanned_serial;
+        const held = splitSerials(line.serials);
+        if (
+          serial &&
+          held.some((entry) => entry.toUpperCase() === serial.toUpperCase())
+        )
+          return current;
+        const change = serial
+          ? {
+              serials: [serial, ...held].join("\n"),
+              quantity: String(held.length + 1),
+            }
+          : { quantity: String((Number(line.quantity) || 0) + 1) };
+        return current.map((entry, index) =>
+          index === same ? { ...entry, ...change } : entry,
+        );
+      }
+      return [
+        ...current,
+        {
+          key: crypto.randomUUID(),
+          product,
+          quantity: "1",
+          price: price === undefined || price === null ? "" : String(price),
+          serials: product.scanned_serial ?? "",
+        },
+      ];
+    });
     setTerm("");
     setResults([]);
   }
@@ -322,7 +346,7 @@ export function BillForm({
                 ))}
               </ul>
             )}
-            {lines.map((line) => (
+            {lines.map((line, index) => (
               <div
                 key={line.key}
                 className="space-y-2 rounded-xl border border-border p-3"
@@ -369,6 +393,16 @@ export function BillForm({
                     productId={line.product.id}
                     count={Number(line.quantity) || 0}
                     value={splitSerials(line.serials)}
+                    blocked={serialsOnOtherLines(
+                      lines,
+                      line.key,
+                      line.product.id,
+                    )}
+                    claimed={serialsOnOtherLines(
+                      lines.slice(0, index),
+                      line.key,
+                      line.product.id,
+                    )}
                     onChange={(serials) =>
                       updateLine(line.key, { serials: serials.join("\n") })
                     }
