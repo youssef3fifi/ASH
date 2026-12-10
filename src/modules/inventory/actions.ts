@@ -273,7 +273,15 @@ export async function adjustStock(form: FormData) {
   const input = stockInput(form);
   const direction = form.get("direction");
   const reason = form.get("reason");
-  const note = optionalText(form.get("note"), 500);
+  const typedNote = optionalText(form.get("note"), 500);
+  // «أخرى» comes with the reason typed in its own box; keep it first in the note.
+  const otherReason =
+    reason === "other" ? optionalText(form.get("other_reason"), 200) : null;
+  const note =
+    typedNote === undefined || otherReason === undefined
+      ? undefined
+      : [otherReason, typedNote].filter(Boolean).join(" — ").slice(0, 500) ||
+        null;
   const rawCost = form.get("cost");
   const cost =
     typeof rawCost === "string" && rawCost.trim()

@@ -38,6 +38,7 @@ import {
   movementKindLabels,
 } from "@/modules/inventory/labels";
 import { isUuid } from "@/modules/inventory/parse";
+import { AdjustmentReason } from "@/modules/inventory/adjustment-reason";
 import { ProductForm } from "@/modules/inventory/product-form";
 import {
   categoryLabels,
@@ -468,18 +469,7 @@ export default async function ProductPage({
                       <option value="in">زيادة (إضافة للمتاح)</option>
                     </Select>
                   </label>
-                  <label className="grid gap-1.5">
-                    <span className="text-sm font-bold">السبب</span>
-                    <Select name="reason" className="min-h-12 w-full">
-                      {Object.entries(adjustmentReasonLabels).map(
-                        ([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ),
-                      )}
-                    </Select>
-                  </label>
+                  <AdjustmentReason />
                   <label className="grid gap-1.5 sm:col-span-2">
                     <span className="text-sm font-bold">ملاحظة</span>
                     <Input name="note" maxLength={500} />
