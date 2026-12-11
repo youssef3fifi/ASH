@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-11 · Item count on the cashier screen
+
+On the cashier screen, the small circle that shows how many of an item are in the invoice was cut off at the edge of the item list and covered the start of the item's name. It now sits beside the name inside the card, grows for bigger numbers, and the card itself is tinted while the item is in the invoice. Long names wrap instead of spilling out, and the price stays on one line. Works the same in light and dark mode. No business rule, permission or database change.
+
 ## 2026-12-11 · Dark mode
 
 Every screen now has a dark look. The moon button in the menu bar (and «الوضع الغامق» in the side menu) switches between light and dark, and the choice stays on that device. Until someone picks, the device's own light or dark setting decides. Receipts, labels and printed reports stay black on white. No business rule, permission or database change.

@@ -652,7 +652,7 @@ export function PointOfSale({
             id="pos-products"
             role="listbox"
             aria-label="الأصناف"
-            className="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3 xl:grid-cols-4 lg:max-h-[calc(100dvh-20rem)]"
+            className="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3 xl:grid-cols-4 lg:max-h-[calc(100dvh-20rem)]"
           >
             {visible.map((product, index) => {
               const price = listPrice(productLine(product), priceListId);
@@ -673,28 +673,35 @@ export function PointOfSale({
                     disabled={out}
                     onClick={() => addProduct(product)}
                     className={cn(
-                      "relative flex h-full min-h-24 w-full flex-col justify-between gap-1 rounded-xl border bg-card p-3 text-start shadow-xs transition",
+                      "flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-start shadow-xs transition",
                       index === highlight
                         ? "border-primary ring-3 ring-primary/25"
-                        : "border-border hover:border-primary/40 hover:shadow-sm",
+                        : inCart > 0
+                          ? "border-primary/50 bg-primary/5 hover:border-primary"
+                          : "border-border hover:border-primary/40 hover:shadow-sm",
                       out && "cursor-not-allowed opacity-50",
                     )}
                   >
-                    {inCart > 0 && (
-                      <span className="absolute -top-2 -start-2 inline-flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                        {formatQuantity(inCart)}
+                    {/* The count sits beside the name, inside the card, so
+                        the scrolling list never cuts it off or hides the
+                        name under it. */}
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="line-clamp-2 min-w-0 font-bold leading-snug wrap-anywhere">
+                        {product.name}
                       </span>
-                    )}
-                    <span className="line-clamp-2 font-bold leading-snug">
-                      {product.name}
+                      {inCart > 0 && (
+                        <span className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground tabular-nums">
+                          {formatQuantity(inCart)}
+                        </span>
+                      )}
                     </span>
-                    <span className="flex items-end justify-between gap-1">
+                    <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5">
                       <span className="text-xs text-muted-foreground">
                         {out
                           ? "خلص"
                           : `متاح ${formatQuantity(product.available)}`}
                       </span>
-                      <span className="font-extrabold text-primary">
+                      <span className="font-extrabold whitespace-nowrap text-primary">
                         {price === null ? "بدون سعر" : formatMoney(price)}
                       </span>
                     </span>
