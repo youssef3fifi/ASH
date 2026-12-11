@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const palettes = [
   "bg-primary-soft text-primary",
-  "bg-accent-soft text-[#8a5a12]",
+  "bg-accent-soft text-accent-foreground",
   "bg-info-soft text-info",
   "bg-success-soft text-success",
 ];

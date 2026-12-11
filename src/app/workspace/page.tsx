@@ -206,7 +206,7 @@ export default async function WorkspacePage({
             title: "طلب صيانة",
             text: "استلام جهاز أو حجز زيارة.",
             icon: ClipboardPlus,
-            tone: "bg-accent-soft text-[#8a5a12]",
+            tone: "bg-accent-soft text-accent-foreground",
           },
         ]
       : []),
@@ -274,7 +274,7 @@ export default async function WorkspacePage({
             title: "الخزنة",
             text: "الأرصدة وفروق العد.",
             icon: Banknote,
-            tone: "bg-accent-soft text-[#8a5a12]",
+            tone: "bg-accent-soft text-accent-foreground",
           },
         ]
       : []),
@@ -299,7 +299,7 @@ export default async function WorkspacePage({
             title: "الموردين",
             text: "الحسابات والدفع.",
             icon: Truck,
-            tone: "bg-accent-soft text-[#8a5a12]",
+            tone: "bg-accent-soft text-accent-foreground",
           },
         ]
       : []),
@@ -354,7 +354,7 @@ export default async function WorkspacePage({
             title: "الموظفين",
             text: "الحسابات والصلاحيات.",
             icon: UsersRound,
-            tone: "bg-accent-soft text-[#8a5a12]",
+            tone: "bg-accent-soft text-accent-foreground",
           },
         ]
       : []),
@@ -458,7 +458,7 @@ export default async function WorkspacePage({
       {handovers > 0 && (
         <Link
           href="/workspace/money/handovers"
-          className="mb-6 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-[#8a5a12]"
+          className="mb-6 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-accent-foreground"
         >
           <Wallet aria-hidden className="size-5 shrink-0" />
           {`${formatQuantity(handovers)} تسليم فلوس من فني مستني تأكيدك.`}

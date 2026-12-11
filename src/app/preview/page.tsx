@@ -42,7 +42,7 @@ export default function PreviewIndexPage() {
               title="طلبات الصيانة"
               text="شاشة الفني على الموبايل."
               icon={Wrench}
-              tone="bg-accent-soft text-[#8a5a12]"
+              tone="bg-accent-soft text-accent-foreground"
             />
           </li>
           <li>

@@ -17,7 +17,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="mt-4 min-h-11 w-full rounded-lg bg-black px-4 font-bold text-white print:hidden"
+      className="mt-4 min-h-11 w-full rounded-lg bg-foreground px-4 font-bold text-background print:hidden"
     >
       طباعة
     </button>

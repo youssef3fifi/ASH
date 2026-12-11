@@ -11,7 +11,8 @@ const variants = {
   ghost: "text-primary hover:bg-primary-soft",
   danger:
     "border border-destructive/25 bg-card text-destructive hover:bg-destructive-soft",
-  destructive: "bg-destructive text-white shadow-sm hover:bg-destructive/90",
+  destructive:
+    "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
 } as const;
 
 export type ButtonVariant = keyof typeof variants;

@@ -23,6 +23,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/modules/auth/actions";
@@ -103,7 +104,7 @@ function NotificationBell({ unread }: { unread: number }) {
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs leading-5 font-bold text-white"
+          className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs leading-5 font-bold text-destructive-foreground"
         >
           {unread > 99 ? "+٩٩" : unreadFormat.format(unread)}
         </span>
@@ -197,7 +198,8 @@ export function AppNav({
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle className="hidden min-[360px]:inline-flex" />
             <NotificationBell unread={unread} />
             <details className="group relative hidden md:block">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 hover:bg-surface [&::-webkit-details-marker]:hidden">
@@ -289,6 +291,7 @@ export function AppNav({
           ))}
         </nav>
         <div className="mt-auto grid gap-1 border-t border-border p-3">
+          <ThemeToggle variant="row" />
           {account.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

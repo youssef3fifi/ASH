@@ -53,6 +53,7 @@ This guideline changes how screens look and behave. It never changes a business 
 - Reuse the shared components in `src/components`: `WorkspaceShell`, `AppNav`, `SectionTabs`, `PageTabs`, `NavTile`, `StatTile`, `MoreDetails`, `Badge`, `StatusMessage` and `buttonClass`. Do not build one-off styles for a page.
 - Leave generous spacing. Touch targets are at least 44 pixels high (`min-h-11`).
 - Use color for meaning only: green for done or paid, amber for attention, red for a problem or money owed.
+- Every screen works in light and dark mode. Use only the theme colors in `src/app/globals.css` (`bg-card`, `text-primary`, `text-muted-foreground`, `text-destructive-foreground` and so on), never fixed colors such as `bg-white`, `text-black` or a hex value. Paper (receipts, labels, print pages) is the one place that stays black on white.
 
 ## 8. Checklist before a phase is done
 
@@ -62,3 +63,4 @@ This guideline changes how screens look and behave. It never changes a business 
 - [ ] Optional form fields are under «تفاصيل أكثر».
 - [ ] All visible text is plain Arabic, with no codes or English.
 - [ ] The page was checked at phone width (375 pixels) and desktop width.
+- [ ] The page was checked in both light and dark mode.

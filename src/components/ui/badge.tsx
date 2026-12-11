@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   primary: "bg-primary-soft text-primary",
-  accent: "bg-accent-soft text-[#8a5a12]",
+  accent: "bg-accent-soft text-accent-foreground",
   info: "bg-info-soft text-info",
   success: "bg-success-soft text-success",
   danger: "bg-destructive-soft text-destructive",

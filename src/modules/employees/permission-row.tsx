@@ -12,9 +12,9 @@ type Choice = "default" | "true" | "false";
 const selectedStyle: Record<Choice, string> = {
   default:
     "has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm",
-  true: "has-checked:bg-success has-checked:text-white has-checked:shadow-sm",
+  true: "has-checked:bg-success has-checked:text-success-foreground has-checked:shadow-sm",
   false:
-    "has-checked:bg-destructive has-checked:text-white has-checked:shadow-sm",
+    "has-checked:bg-destructive has-checked:text-destructive-foreground has-checked:shadow-sm",
 };
 
 export function PermissionRow({

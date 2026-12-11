@@ -629,7 +629,7 @@ export function PointOfSale({
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border px-4 text-sm font-bold whitespace-nowrap",
                   category === entry.id
-                    ? "border-info bg-info text-white"
+                    ? "border-info bg-info text-info-foreground"
                     : "border-border bg-card hover:border-info/40",
                 )}
               >
@@ -923,7 +923,7 @@ export function PointOfSale({
                       </div>
                     )}
                     {below && (
-                      <p className="mt-2 text-sm font-bold text-[#8a5a12]">
+                      <p className="mt-2 text-sm font-bold text-accent-foreground">
                         أقل من أقل سعر مسموح
                         {totals.minimum !== null &&
                           ` (${formatMoney(totals.minimum / 100)})`}
@@ -1007,7 +1007,9 @@ export function PointOfSale({
               className={buttonClass("primary", "mt-4 min-h-14 w-full text-lg")}
             >
               الدفع
-              <kbd className="rounded bg-white/20 px-1.5 text-xs">F9</kbd>
+              <kbd className="rounded bg-primary-foreground/15 px-1.5 text-xs">
+                F9
+              </kbd>
             </button>
           )}
         </div>
@@ -1272,9 +1274,9 @@ function CustomerPicker({
             className="min-h-11 text-right"
           />
           {duplicate && (
-            <p className="text-sm text-[#8a5a12]">
-              الرقم ده متسجل باسم {duplicate.name}. اختاره من فوق أو كمّل لو عميل
-              تاني.
+            <p className="text-sm text-accent-foreground">
+              الرقم ده متسجل باسم {duplicate.name}. اختاره من فوق أو كمّل لو
+              عميل تاني.
             </p>
           )}
           {error && (

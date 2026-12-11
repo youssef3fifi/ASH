@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-11 · Dark mode
+
+Every screen now has a dark look. The moon button in the menu bar (and «الوضع الغامق» in the side menu) switches between light and dark, and the choice stays on that device. Until someone picks, the device's own light or dark setting decides. Receipts, labels and printed reports stay black on white. No business rule, permission or database change.
+
 ## 2026-12-10 · Menu button and summary cards
 
 The top menu bar no longer lists the sections, which overflowed on narrower screens. A menu button on the right opens them in a side drawer on every screen size. On the administrator's home screen, «ملخص الشغل» is now a set of cards centered on the page: one column on a phone, two on a small screen and three on a computer. No business rule, permission or database change.

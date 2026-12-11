@@ -197,7 +197,7 @@ export default async function PosPage({
       {handovers > 0 && (
         <Link
           href="/workspace/money/handovers"
-          className="mb-4 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-[#8a5a12]"
+          className="mb-4 flex max-w-xl items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm font-semibold text-accent-foreground"
         >
           <Wallet aria-hidden className="size-5 shrink-0" />
           {handovers === 1

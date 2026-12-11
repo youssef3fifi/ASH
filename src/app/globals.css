@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f3f6f4;
   --foreground: #14201b;
@@ -21,6 +23,54 @@
   --ring: #24705b;
   --destructive: #a1202b;
   --destructive-soft: #fbe6e8;
+  /* Text on a solid colored fill (badges, chosen options, danger buttons). */
+  --accent-foreground: #8a5a12;
+  --info-foreground: #ffffff;
+  --success-foreground: #ffffff;
+  --destructive-foreground: #ffffff;
+  /* The logo tile and the login side panel stay deep green in both modes. */
+  --brand: #185746;
+  --brand-strong: #0f3d31;
+  --dot: rgb(24 87 70 / 0.09);
+  color-scheme: light;
+}
+
+/*
+ * Dark mode: the inline script in the root layout puts `dark` on <html> from
+ * the saved choice, or from the device setting when nothing is saved. Paper
+ * (printing, receipts, labels) always uses the light colors.
+ */
+@media screen {
+  .dark {
+    --background: #0e1513;
+    --foreground: #e4ede8;
+    --card: #162019;
+    --muted: #9fb3a9;
+    --surface: #1f2b26;
+    --primary: #5ec4a2;
+    --primary-strong: #86d6bb;
+    --primary-soft: #1b3a30;
+    --primary-foreground: #05241a;
+    --accent: #e8a33d;
+    --accent-soft: #3b2c13;
+    --accent-foreground: #f2c37d;
+    --info: #78b2f0;
+    --info-soft: #15283e;
+    --info-foreground: #04172b;
+    --success: #55c98b;
+    --success-soft: #13321f;
+    --success-foreground: #03200e;
+    --border: #2b3a33;
+    --input: #4d6157;
+    --ring: #5ec4a2;
+    --destructive: #f2777f;
+    --destructive-soft: #3f1a1e;
+    --destructive-foreground: #2b0508;
+    --brand: #1a5c4a;
+    --brand-strong: #0c3328;
+    --dot: rgb(134 214 187 / 0.06);
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
@@ -36,15 +86,19 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
 body {
@@ -62,11 +116,11 @@ body {
       rgb(255 255 255 / 0.12),
       transparent 40%
     ),
-    linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
+    linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
 }
 
 .dot-pattern {
-  background-image: radial-gradient(rgb(24 87 70 / 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
