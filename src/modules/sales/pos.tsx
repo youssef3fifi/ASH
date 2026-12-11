@@ -1275,8 +1275,8 @@ function CustomerPicker({
           />
           {duplicate && (
             <p className="text-sm text-accent-foreground">
-              الرقم ده متسجل باسم {duplicate.name}. اختاره من فوق أو كمّل لو
-              عميل تاني.
+              الرقم ده متسجل باسم {duplicate.name}. اختاره من فوق أو كمّل لو عميل
+              تاني.
             </p>
           )}
           {error && (
