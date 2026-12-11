@@ -1,5 +1,9 @@
 # Project changelog
 
+## 2026-12-11 · Loading screen
+
+While a signed-in page is still loading, on first open or when moving to another page, a light loading screen («جاري التحميل…» with a turning circle) now shows under the menu bar instead of the old page or a blank space. It appears only if the page takes more than a moment, goes away as soon as the page is ready, follows light and dark mode, and does not turn when the device asks for less motion. Typing in a search box does not bring it up. No business rule, permission or database change.
+
 ## 2026-12-11 · Item count on the cashier screen
 
 On the cashier screen, the small circle that shows how many of an item are in the invoice was cut off at the edge of the item list and covered the start of the item's name. It now sits beside the name inside the card, grows for bigger numbers, and the card itself is tinted while the item is in the invoice. Long names wrap instead of spilling out, and the price stays on one line. Works the same in light and dark mode. No business rule, permission or database change.
